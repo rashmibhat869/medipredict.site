@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,46 +9,58 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <style>
-    body {
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background-color: #eef2f7;
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(79, 70, 229, 0.12), transparent 42%),
-        radial-gradient(circle at 85% 10%, rgba(14, 165, 233, 0.12), transparent 38%);
-    }
-  </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 text-slate-800">
-  <div class="w-full max-w-md">
-    <div class="bg-white/95 backdrop-blur border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/5 p-7 sm:p-9">
-      <!-- Brand Header -->
-      <div class="flex flex-col items-center text-center mb-7">
-        <div class="h-14 w-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-3 shadow-sm overflow-hidden">
-          <img src="medipredict.png" alt="MediPredict" class="h-9 w-9 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <i class="fas fa-notes-medical text-2xl text-indigo-600 hidden"></i>
+<body class="min-h-screen bg-[#030712] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="min-h-screen grid lg:grid-cols-12">
+
+    <aside class="hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between border-r border-zinc-800/80 bg-[#0b0d12] p-12">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
+          <img src="medipredict.png" alt="MediPredict" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-wave-square text-emerald-400 text-sm hidden"></i>
         </div>
-        <span class="text-[11px] font-semibold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full mb-2">
-          Clinical Portal
-        </span>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Doctor Login</h1>
-        <p class="text-sm text-slate-500 mt-1">Sign in with your Supabase doctor account</p>
+        <span class="text-base font-semibold tracking-tight text-zinc-100">MediPredict</span>
       </div>
 
-      <!-- Error Alert -->
-      <div id="error-box" role="alert" class="hidden mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2.5">
-        <i class="fas fa-circle-exclamation mt-0.5 shrink-0"></i>
-        <span id="error-text"></span>
+      <div class="max-w-md space-y-4">
+        <h1 class="text-3xl font-semibold tracking-tight text-zinc-100 leading-snug">
+          Clinical history &amp; remedy prediction workspace.
+        </h1>
+        <p class="text-sm text-zinc-400 leading-relaxed">
+          Record structured diabetes case histories, review patient datasets, and manage clinic doctor profiles from one workspace.
+        </p>
       </div>
 
-      <!-- Login Form -->
-      <form id="login-form" class="space-y-5" novalidate>
-        <div>
-          <label for="email" class="block text-sm font-medium text-slate-700 mb-1.5">Email Address</label>
-          <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-              <i class="fas fa-envelope text-sm"></i>
-            </span>
+      <div class="flex items-center justify-between text-xs text-zinc-500 border-t border-zinc-800/80 pt-6">
+        <span>MediPredict Clinical System</span>
+        <span>Supabase Auth</span>
+      </div>
+    </aside>
+
+    <main class="lg:col-span-7 xl:col-span-6 flex items-center justify-center p-6 sm:p-10">
+      <div class="w-full max-w-sm">
+
+        <div class="flex lg:hidden items-center gap-2.5 mb-8">
+          <div class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
+            <img src="medipredict.png" alt="MediPredict" class="h-5 w-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <i class="fas fa-wave-square text-emerald-400 text-xs hidden"></i>
+          </div>
+          <span class="text-sm font-semibold tracking-tight text-zinc-100">MediPredict</span>
+        </div>
+
+        <div class="mb-8">
+          <h2 class="text-2xl font-semibold tracking-tight text-zinc-100">Sign in</h2>
+          <p class="text-sm text-zinc-400 mt-1">Enter your doctor credentials to continue.</p>
+        </div>
+
+        <div id="error-box" role="alert" class="hidden mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300 flex items-start gap-2.5">
+          <i class="fas fa-circle-exclamation mt-0.5 text-red-400 shrink-0"></i>
+          <span id="error-text"></span>
+        </div>
+
+        <form id="login-form" class="space-y-4" novalidate>
+          <div>
+            <label for="email" class="block text-xs font-medium text-zinc-300 mb-1.5">Email</label>
             <input
               type="email"
               id="email"
@@ -56,53 +68,48 @@
               required
               autocomplete="email"
               placeholder="doctor@clinic.com"
-              class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-600 transition"
+              class="w-full px-3.5 py-2.5 text-sm bg-[#121212] border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
             />
           </div>
-        </div>
 
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+          <div>
+            <label for="password" class="block text-xs font-medium text-zinc-300 mb-1.5">Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter password"
+                class="w-full px-3.5 pr-10 py-2.5 text-sm bg-[#121212] border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
+              />
+              <button
+                type="button"
+                id="toggle-password"
+                aria-label="Toggle password visibility"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-300 transition"
+              >
+                <i id="eye-icon" class="fas fa-eye text-xs"></i>
+              </button>
+            </div>
           </div>
-          <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-              <i class="fas fa-lock text-sm"></i>
-            </span>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              required
-              autocomplete="current-password"
-              placeholder="••••••••"
-              class="w-full pl-10 pr-11 py-2.5 text-sm bg-slate-50/70 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-600 transition"
-            />
-            <button
-              type="button"
-              id="toggle-password"
-              aria-label="Toggle password visibility"
-              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition"
-            >
-              <i id="eye-icon" class="fas fa-eye text-sm"></i>
-            </button>
-          </div>
-        </div>
 
-        <button
-          type="submit"
-          id="submit-btn"
-          class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] shadow-md shadow-indigo-600/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
-        >
-          <i id="btn-spinner" class="fas fa-circle-notch fa-spin hidden"></i>
-          <span id="btn-label">Sign In</span>
-        </button>
-      </form>
+          <button
+            type="submit"
+            id="submit-btn"
+            class="w-full mt-2 py-2.5 px-4 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:ring-offset-2 focus:ring-offset-[#030712] disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+          >
+            <i id="btn-spinner" class="fas fa-circle-notch fa-spin hidden"></i>
+            <span id="btn-label">Sign in</span>
+          </button>
+        </form>
 
-      <div class="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-400">
-        Protected by Supabase Auth &amp; Row Level Security
+        <p class="mt-6 text-xs text-zinc-500">
+          Authorized doctors only. Contact your clinic administrator to request access.
+        </p>
       </div>
-    </div>
+    </main>
   </div>
 
   <script>
@@ -130,7 +137,7 @@
     function setLoading(isLoading) {
       submitBtn.disabled = isLoading;
       spinner.classList.toggle("hidden", !isLoading);
-      btnLabel.textContent = isLoading ? "Signing In..." : "Sign In";
+      btnLabel.textContent = isLoading ? "Signing in..." : "Sign in";
     }
 
     toggleBtn.addEventListener("click", () => {
@@ -155,7 +162,7 @@
       const password = passwordInput.value;
 
       if (!email || !password) {
-        showError("Please enter both email and password.");
+        showError("Enter both email and password.");
         return;
       }
 
@@ -176,7 +183,7 @@
 
       if (docError || !doctor) {
         await sb.auth.signOut();
-        showError("Your account is authenticated, but no doctor profile is linked.");
+        showError("No doctor profile is linked to this account.");
         setLoading(false);
         return;
       }
