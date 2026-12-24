@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Add Patient</title>
+  <link rel="icon" type="image/x-icon" href="medipredict.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body class="min-h-screen bg-[#030712] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <aside class="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-zinc-800/80 bg-[#0b0d12] flex flex-col justify-between p-4">
+      <div>
+        <div class="flex items-center justify-between md:justify-start gap-2.5 px-2 py-1.5 mb-4 md:mb-6">
+          <div class="flex items-center gap-2.5">
+            <div class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
+              <img src="medipredict.png" alt="MediPredict" class="h-5 w-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <i class="fas fa-wave-square text-emerald-400 text-xs hidden"></i>
+            </div>
+            <span class="text-sm font-semibold tracking-tight text-zinc-100">MediPredict</span>
+          </div>
+          <button onclick="logout()" class="md:hidden text-xs text-red-400 hover:text-red-300 px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-[#121212]">
+            Logout
+          </button>
+        </div>
+
+        <nav class="flex md:flex-col gap-1 overflow-x-auto pb-1 md:pb-0">
+          <a href="dashboard.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-home w-4 text-center"></i>
+            <span>Home</span>
+          </a>
+          <a href="add_patient.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-emerald-400 border border-zinc-800 whitespace-nowrap">
+            <i class="fas fa-plus w-4 text-center"></i>
+            <span>Add Patient</span>
+          </a>
+          <a href="dataset.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-database w-4 text-center"></i>
+            <span>Dataset</span>
+          </a>
+          <a href="admins.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-user-md w-4 text-center"></i>
+            <span>Admins</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden md:block pt-4 border-t border-zinc-800/80">
+        <div class="px-3 mb-3">
+          <p id="sidebar-doctor-name" class="text-xs font-medium text-zinc-200 truncate">Loading...</p>
+          <p id="sidebar-doctor-user" class="text-[11px] text-zinc-500 truncate">@doctor</p>
+        </div>
+        <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition">
+          <i class="fas fa-sign-out-alt w-4 text-center"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-6 md:p-10 max-w-5xl w-full">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-800/80">
+        <div>
+          <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Case Entry</p>
+          <h1 class="text-2xl font-semibold tracking-tight text-zinc-100">Diabetes History Form</h1>
+        </div>
+        <a href="dashboard.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium text-zinc-300 bg-[#121212] border border-zinc-800 hover:border-zinc-700 transition w-fit">
+          <i class="fas fa-arrow-left"></i>
+          <span>Back to Dashboard</span>
+        </a>
+      </div>
+
+      <div id="success-box" class="hidden mt-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"></div>
+      <div id="error-box" class="hidden mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"></div>
+
+      <form id="patient-form" class="mt-6 space-y-6" oninput="updateTotalityOfSymptoms()">
+
+        <!-- General Information -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">General Information</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Name *</label>
+              <input type="text" name="name" required class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Age *</label>
+              <input type="number" name="age" min="0" required class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Sex *</label>
+              <div class="flex gap-5 pt-1 text-sm text-zinc-300">
+                <label class="inline-flex items-center gap-2"><input type="radio" name="sex" value="Male" required class="accent-emerald-500" /> Male</label>
+                <label class="inline-flex items-center gap-2"><input type="radio" name="sex" value="Female" class="accent-emerald-500" /> Female</label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Marital Status *</label>
+              <div class="flex gap-5 pt-1 text-sm text-zinc-300">
+                <label class="inline-flex items-center gap-2"><input type="radio" name="marital_status" value="Single" required class="accent-emerald-500" /> Single</label>
+                <label class="inline-flex items-center gap-2"><input type="radio" name="marital_status" value="Married" class="accent-emerald-500" /> Married</label>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Address</label>
+              <textarea name="address" rows="2" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Doctor Name</label>
+              <input type="text" name="doctor_name" id="doctor_name" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Date</label>
+              <input type="date" name="submission_date" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Complaints & Diabetes History -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Chief Complaints &amp; Diabetes History</h2>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Chief Complaints *</label>
+            <textarea name="chief_complaints" rows="2" required class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Associated Complaints</label>
+            <textarea name="associated_complaints" rows="2" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Duration (Years) *</label>
+              <input type="number" name="diabetes_duration" step="0.1" min="0" required class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Type *</label>
+              <div class="flex gap-4 pt-1.5 text-sm text-zinc-300">
+                <label class="inline-flex items-center gap-2"><input type="radio" name="diabetes_type" value="Type 1" required class="accent-emerald-500" /> Type 1</label>
+                <label class="inline-flex items-center gap-2"><input type="radio" name="diabetes_type" value="Type 2" class="accent-emerald-500" /> Type 2</label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Blood Sugar Range (mg/dL)</label>
+              <input type="number" name="blood_sugar_range" min="0" max="600" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Family Members with Diabetes</label>
+            <textarea name="family_members_with_diabetes" rows="2" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">High Blood Sugar Feeling</label>
+              <textarea name="high_blood_sugar_feeling" rows="2" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Frequency</label>
+              <input type="text" name="high_blood_sugar_frequency" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-zinc-300">
+            <div>
+              <span class="block text-xs font-medium text-zinc-300 mb-1.5">Hospitalized for diabetes?</span>
+              <div class="flex gap-4">
+                <label class="inline-flex items-center gap-2"><input type="radio" name="hospitalized_diabetes" value="Yes" class="accent-emerald-500" /> Yes</label>
+                <label class="inline-flex items-center gap-2"><input type="radio" name="hospitalized_diabetes" value="No" class="accent-emerald-500" /> No</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs font-medium text-zinc-300 mb-1.5">Emergency department visits?</span>
+              <div class="flex gap-4">
+                <label class="inline-flex items-center gap-2"><input type="radio" name="emergency_department_diabetes" value="Yes" class="accent-emerald-500" /> Yes</label>
+                <label class="inline-flex items-center gap-2"><input type="radio" name="emergency_department_diabetes" value="No" class="accent-emerald-500" /> No</label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Family & Past History -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-5 text-sm text-zinc-300">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300 mb-3">Family History</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="family-history-fields"></div>
+          </div>
+          <div class="pt-4 border-t border-zinc-800/80">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300 mb-3">Past History</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" id="past-history-fields"></div>
+          </div>
+        </section>
+
+        <!-- Personal History & Habits -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-4 text-sm text-zinc-300">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Personal History &amp; Habits</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Social Status</span>
+              <div class="flex flex-wrap gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="social_status" value="Below poverty" class="accent-emerald-500" /> Below poverty</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="social_status" value="Middle class" class="accent-emerald-500" /> Middle class</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="social_status" value="Rich class" class="accent-emerald-500" /> Rich class</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Appetite</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="appetite" value="Normal" class="accent-emerald-500" /> Normal</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="appetite" value="Increased" class="accent-emerald-500" /> Increased</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="appetite" value="Diminished" class="accent-emerald-500" /> Diminished</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Thirst</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="thirst" value="Normal" class="accent-emerald-500" /> Normal</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="thirst" value="Increased" class="accent-emerald-500" /> Increased</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="thirst" value="Decreased" class="accent-emerald-500" /> Decreased</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Bowels</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="bowels" value="Regular" class="accent-emerald-500" /> Regular</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="bowels" value="Irregular" class="accent-emerald-500" /> Irregular</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="bowels" value="Constipation" class="accent-emerald-500" /> Constipation</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Micturation</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="micturation" value="Normal" class="accent-emerald-500" /> Normal</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="micturation" value="Increased" class="accent-emerald-500" /> Increased</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Perspiration</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="perspiration" value="Normal" class="accent-emerald-500" /> Normal</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="perspiration" value="Profuse" class="accent-emerald-500" /> Profuse</label>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <span class="block text-xs text-zinc-400 mb-1">Sleep</span>
+              <div class="flex flex-wrap gap-4">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="sleep" value="Sound sleep" class="accent-emerald-500" /> Sound sleep</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="sleep" value="Disturbed sleep" class="accent-emerald-500" /> Disturbed sleep</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="sleep" value="Sleeplessness" class="accent-emerald-500" /> Sleeplessness</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Smoking</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="smoking" value="Yes" class="accent-emerald-500" /> Yes</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="smoking" value="No" class="accent-emerald-500" /> No</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Alcohol</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="alcohol" value="Yes" class="accent-emerald-500" /> Yes</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="alcohol" value="No" class="accent-emerald-500" /> No</label>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="text" name="desire_cravings" placeholder="Desire / cravings" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="aversion_intolerance" placeholder="Aversion / intolerance" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="menstrual_functions" placeholder="Menstrual functions" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="leucorrhea" placeholder="Leucorrhea" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="obstetrical_history" placeholder="Obstetrical history" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="male_sexual_functions" placeholder="Male sexual functions" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </section>
+
+        <!-- Thermal & Mentals -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-4 text-sm text-zinc-300">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Thermal &amp; Mentals</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="text" name="thermal_food" placeholder="Thermal: Food" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="thermal_fanning" placeholder="Thermal: Fanning" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="thermal_bathing" placeholder="Thermal: Bathing" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="thermal_covering" placeholder="Thermal: Covering" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="thermal_season" placeholder="Thermal: Season" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="thermal_open_air" placeholder="Thermal: Open air" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex flex-wrap gap-5">
+            <label class="inline-flex items-center gap-1.5"><input type="radio" name="thermal_inference" value="Hot patient" class="accent-emerald-500" /> Hot patient</label>
+            <label class="inline-flex items-center gap-1.5"><input type="radio" name="thermal_inference" value="Chilly patient" class="accent-emerald-500" /> Chilly patient</label>
+            <label class="inline-flex items-center gap-1.5"><input type="radio" name="thermal_inference" value="Ambithermal patient" class="accent-emerald-500" /> Ambithermal patient</label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <textarea name="emotional_upset" rows="2" placeholder="Emotional upset" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+            <textarea name="disposition" rows="2" placeholder="Disposition" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+            <textarea name="reaction_to" rows="2" placeholder="Reaction to" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+            <textarea name="intellectual" rows="2" placeholder="Intellectual" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+        </section>
+
+        <!-- Physical Exam, Nutrition, Exercise & Complications -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-5 text-sm text-zinc-300">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Physical Exam &amp; Nutrition</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Weight (kg)</label>
+              <input type="number" name="weight" step="0.1" min="0" class="w-full px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Blood Pressure</label>
+              <input type="text" name="blood_pressure" class="w-full px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Eat away / week</label>
+              <input type="number" name="eat_away_frequency" min="0" class="w-full px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Meals / day</label>
+              <input type="number" name="meals_per_day" min="0" class="w-full px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Snacks / day</label>
+              <input type="number" name="snacks_per_day" min="0" class="w-full px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Weight change (kg)</label>
+              <input type="number" name="weight_change_kg" step="0.1" min="0" class="w-full px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" id="exam-flags"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="text" name="nails" placeholder="Nails" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="tongue" placeholder="Tongue" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="skin" placeholder="Skin" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            <input type="text" name="lymphadenopathy" placeholder="Lymphadenopathy" class="px-3.5 py-2 bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Weight change (3m)</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1"><input type="radio" name="weight_change" value="Yes" class="accent-emerald-500" /> Yes</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="weight_change" value="No" class="accent-emerald-500" /> No</label>
+              </div>
+              <div class="flex gap-3 mt-1.5">
+                <label class="inline-flex items-center gap-1"><input type="radio" name="weight_change_type" value="Gained" class="accent-emerald-500" /> Gained</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="weight_change_type" value="Lost" class="accent-emerald-500" /> Lost</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Food preparation</span>
+              <div class="flex flex-wrap gap-3">
+                <label class="inline-flex items-center gap-1"><input type="radio" name="food_preparation" value="Fried" class="accent-emerald-500" /> Fried</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="food_preparation" value="Baked" class="accent-emerald-500" /> Baked</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="food_preparation" value="Boiled" class="accent-emerald-500" /> Boiled</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="food_preparation" value="Grilled" class="accent-emerald-500" /> Grilled</label>
+              </div>
+            </div>
+            <div>
+              <span class="block text-xs text-zinc-400 mb-1">Portion size</span>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-1"><input type="radio" name="portion_size" value="Small" class="accent-emerald-500" /> Small</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="portion_size" value="Average" class="accent-emerald-500" /> Average</label>
+                <label class="inline-flex items-center gap-1"><input type="radio" name="portion_size" value="Large" class="accent-emerald-500" /> Large</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="complication-flags"></div>
+        </section>
+
+        <!-- Totality & Remedy -->
+        <section class="bg-[#121212] border border-zinc-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Labs, Totality &amp; Remedy</h2>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Laboratory Investigation</label>
+            <textarea name="laboratory_investigation" rows="2" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Totality of Symptoms</label>
+            <textarea name="totality_of_symptoms" rows="6" readonly class="w-full px-3.5 py-2 text-xs font-mono bg-[#0b0d12] border border-zinc-800/80 rounded-lg text-zinc-400"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Choice of Remedy with Justifications</label>
+            <textarea name="remedy_choice" rows="3" class="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <button type="submit" id="save-btn" class="px-6 py-2.5 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-60 transition">
+            Save Patient
+          </button>
+        </section>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const FAMILY_FIELDS = [
+      ["father_history", "Father"],
+      ["mother_history", "Mother"],
+      ["brother_history", "Brother"],
+      ["sister_history", "Sister"],
+    ];
+    const PAST_FIELDS = [
+      ["hypertension", "Hypertension"],
+      ["asthma", "Asthma"],
+      ["tuberculosis", "Tuberculosis"],
+      ["hormones", "Hormones"],
+      ["surgeries", "Surgeries"],
+    ];
+    const EXAM_FIELDS = [
+      ["pallor", "Pallor"],
+      ["cynosis", "Cyanosis"],
+      ["icterus", "Icterus"],
+      ["clubbing", "Clubbing"],
+      ["oedema", "Oedema"],
+      ["high_cholesterol", "High Cholesterol"],
+      ["high_triglycerides", "High Triglycerides"],
+      ["exercise_regularly", "Regular Exercise"],
+    ];
+    const COMP_FIELDS = [
+      ["complications_awareness", "Awareness"],
+      ["complications_eye", "Eye"],
+      ["complications_heart", "Heart"],
+      ["complications_kidney", "Kidney"],
+      ["complications_numbness", "Numbness/Pain"],
+      ["complications_sexual", "Sexual"],
+      ["complications_dental", "Dental"],
+    ];
+
+    function renderYesNo(containerId, items) {
+      document.getElementById(containerId).innerHTML = items.map(([name, label]) => `
+        <div>
+          <span class="block text-xs text-zinc-400 mb-1">${label}</span>
+          <div class="flex gap-3">
+            <label class="inline-flex items-center gap-1.5"><input type="radio" name="${name}" value="Yes" class="accent-emerald-500" /> Yes</label>
+            <label class="inline-flex items-center gap-1.5"><input type="radio" name="${name}" value="No" class="accent-emerald-500" /> No</label>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    renderYesNo("family-history-fields", FAMILY_FIELDS);
+    renderYesNo("past-history-fields", PAST_FIELDS);
+    renderYesNo("exam-flags", EXAM_FIELDS);
+    renderYesNo("complication-flags", COMP_FIELDS);
+
+    function radioVal(name) {
+      return document.querySelector(`[name="${name}"]:checked`)?.value || "";
+    }
+
+    function updateTotalityOfSymptoms() {
+      const lines = [];
+      const cc = document.querySelector('[name="chief_complaints"]').value;
+      const dur = document.querySelector('[name="diabetes_duration"]').value;
+      if (cc) lines.push(`Chief Complaints: ${cc}`);
+      if (dur) lines.push(`Diabetes Duration: ${dur} years`);
+
+      const fam = FAMILY_FIELDS.filter(([n]) => radioVal(n) === "Yes").map(([, l]) => `${l}: Yes`);
+      if (fam.length) lines.push(`Family History: ${fam.join(", ")}`);
+
+      const past = PAST_FIELDS.filter(([n]) => radioVal(n) === "Yes").map(([, l]) => `${l}: Yes`);
+      if (past.length) lines.push(`Past History: ${past.join(", ")}`);
+
+      const pers = [
+        radioVal("social_status") && `Social: ${radioVal("social_status")}`,
+        ["Increased", "Diminished"].includes(radioVal("appetite")) && `Appetite: ${radioVal("appetite")}`,
+        ["Increased", "Decreased"].includes(radioVal("thirst")) && `Thirst: ${radioVal("thirst")}`,
+        ["Irregular", "Constipation"].includes(radioVal("bowels")) && `Bowels: ${radioVal("bowels")}`,
+        radioVal("micturation") === "Increased" && "Micturation: Increased",
+        radioVal("perspiration") === "Profuse" && "Perspiration: Profuse",
+        radioVal("sleep") && `Sleep: ${radioVal("sleep")}`,
+      ].filter(Boolean);
+      if (pers.length) lines.push(`Personal: ${pers.join(", ")}`);
+
+      const comps = COMP_FIELDS.filter(([n]) => radioVal(n) === "Yes").map(([, l]) => `${l}: Yes`);
+      if (comps.length) lines.push(`Complications: ${comps.join(", ")}`);
+
+      document.querySelector('[name="totality_of_symptoms"]').value =
+        lines.map((s, i) => `${i + 1}. ${s}`).join("\n");
+    }
+
+    let currentDoctor = null;
+
+    (async () => {
+      const auth = await requireAuth();
+      if (!auth) return;
+      currentDoctor = auth.doctor;
+      document.getElementById("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
+      document.getElementById("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+      document.getElementById("doctor_name").value = auth.doctor.doctor_name;
+    })();
+
+    function numOrNull(val, int = false) {
+      if (val === "" || val === null || val === undefined) return null;
+      const n = int ? parseInt(val, 10) : parseFloat(val);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    document.getElementById("patient-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentDoctor) return;
+
+      const successBox = document.getElementById("success-box");
+      const errorBox = document.getElementById("error-box");
+      const btn = document.getElementById("save-btn");
+      successBox.classList.add("hidden");
+      errorBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const fd = new FormData(e.target);
+      const getStr = (k) => (fd.get(k) || "").toString().trim();
+
+      const payload = {
+        doctor_id: currentDoctor.doctor_id,
+        name: getStr("name"),
+        age: numOrNull(fd.get("age"), true),
+        sex: getStr("sex"),
+        marital_status: getStr("marital_status"),
+        address: getStr("address"),
+        doctor_name: getStr("doctor_name") || currentDoctor.doctor_name,
+        chief_complaints: getStr("chief_complaints"),
+        associated_complaints: getStr("associated_complaints"),
+        diabetes_duration: numOrNull(fd.get("diabetes_duration")),
+        diabetes_type: getStr("diabetes_type"),
+        family_members_with_diabetes: getStr("family_members_with_diabetes"),
+        blood_sugar_range: numOrNull(fd.get("blood_sugar_range"), true),
+        high_blood_sugar_feeling: getStr("high_blood_sugar_feeling"),
+        high_blood_sugar_frequency: getStr("high_blood_sugar_frequency"),
+        hospitalized_diabetes: getStr("hospitalized_diabetes"),
+        emergency_department_diabetes: getStr("emergency_department_diabetes"),
+        father_history: getStr("father_history"),
+        mother_history: getStr("mother_history"),
+        brother_history: getStr("brother_history"),
+        sister_history: getStr("sister_history"),
+        hypertension: getStr("hypertension"),
+        asthma: getStr("asthma"),
+        tuberculosis: getStr("tuberculosis"),
+        hormones: getStr("hormones"),
+        surgeries: getStr("surgeries"),
+        social_status: getStr("social_status"),
+        appetite: getStr("appetite"),
+        thirst: getStr("thirst"),
+        bowels: getStr("bowels"),
+        micturation: getStr("micturation"),
+        perspiration: getStr("perspiration"),
+        sleep: getStr("sleep"),
+        desire_cravings: getStr("desire_cravings"),
+        aversion_intolerance: getStr("aversion_intolerance"),
+        menstrual_functions: getStr("menstrual_functions"),
+        leucorrhea: getStr("leucorrhea"),
+        obstetrical_history: getStr("obstetrical_history"),
+        male_sexual_functions: getStr("male_sexual_functions"),
+        smoking: getStr("smoking"),
+        alcohol: getStr("alcohol"),
+        thermal_food: getStr("thermal_food"),
+        thermal_fanning: getStr("thermal_fanning"),
+        thermal_bathing: getStr("thermal_bathing"),
+        thermal_covering: getStr("thermal_covering"),
+        thermal_season: getStr("thermal_season"),
+        thermal_open_air: getStr("thermal_open_air"),
+        thermal_inference: getStr("thermal_inference"),
+        emotional_upset: getStr("emotional_upset"),
+        disposition: getStr("disposition"),
+        reaction_to: getStr("reaction_to"),
+        intellectual: getStr("intellectual"),
+        weight: numOrNull(fd.get("weight")),
+        blood_pressure: getStr("blood_pressure"),
+        pallor: getStr("pallor"),
+        cynosis: getStr("cynosis"),
+        icterus: getStr("icterus"),
+        clubbing: getStr("clubbing"),
+        oedema: getStr("oedema"),
+        nails: getStr("nails"),
+        tongue: getStr("tongue"),
+        skin: getStr("skin"),
+        lymphadenopathy: getStr("lymphadenopathy"),
+        weight_change: getStr("weight_change"),
+        weight_change_type: getStr("weight_change_type"),
+        weight_change_kg: numOrNull(fd.get("weight_change_kg")),
+        meals_per_day: numOrNull(fd.get("meals_per_day"), true),
+        snacks_per_day: numOrNull(fd.get("snacks_per_day"), true),
+        eat_away_frequency: numOrNull(fd.get("eat_away_frequency"), true),
+        food_preparation: getStr("food_preparation"),
+        portion_size: getStr("portion_size"),
+        high_cholesterol: getStr("high_cholesterol"),
+        high_triglycerides: getStr("high_triglycerides"),
+        exercise_regularly: getStr("exercise_regularly"),
+        complications_awareness: getStr("complications_awareness"),
+        complications_eye: getStr("complications_eye"),
+        complications_heart: getStr("complications_heart"),
+        complications_kidney: getStr("complications_kidney"),
+        complications_numbness: getStr("complications_numbness"),
+        complications_sexual: getStr("complications_sexual"),
+        complications_dental: getStr("complications_dental"),
+        laboratory_investigation: getStr("laboratory_investigation"),
+        totality_of_symptoms: {
+          summary: getStr("totality_of_symptoms"),
+          chief_complaints: getStr("chief_complaints"),
+          diabetes_duration: getStr("diabetes_duration"),
+        },
+        remedy_choice: getStr("remedy_choice"),
+        submission_date: getStr("submission_date") || null,
+      };
+
+      const { error } = await sb.from("patients").insert(payload);
+      btn.disabled = false;
+      btn.textContent = "Save Patient";
+
+      if (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      successBox.textContent = "Patient data added successfully.";
+      successBox.classList.remove("hidden");
+      e.target.reset();
+      document.getElementById("doctor_name").value = currentDoctor.doctor_name;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>
