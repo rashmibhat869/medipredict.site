@@ -133,8 +133,13 @@
   $("jump").innerHTML = SECTIONS.map(([t], i) => `<a href="#s${i}" class="whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold hover:border-brand">${t}</a>`).join("");
 
   const form = $("patient-form");
-  const field = (n) => form.elements[n];
-  const val = (n) => field(n).value;
+const field = (n) => form.elements[n];
+const val = (n) => {
+  const el = field(n);
+  if (!el) return "";
+  if (el instanceof RadioNodeList) return (el.value || "").trim();
+  return (el.value || "").toString().trim();
+};
 
   const join = (pairs) => pairs.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(", ");
   const only = (n, allowed) => allowed.includes(val(n)) ? val(n) : "";
@@ -170,7 +175,15 @@
   form.addEventListener("input", updateTotality);
   form.addEventListener("change", () => { toggleWeightChange(); updateTotality(); });
 
-  const REQUIRED = ["name","age","sex","marital_status","diabetes_duration","chief_complaints","diabetes_type"];
+const REQUIRED = [
+  "name",
+  "age",
+  "sex",
+  "marital_status",
+  "diabetes_duration",
+  "chief_complaints",
+  "diabetes_type",
+];
 
   let currentDoctor = null;
   (async () => {
