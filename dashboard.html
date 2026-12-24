@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediPredict — Dashboard</title>
+  <title>MediPredict — Doctor Dashboard</title>
   <link rel="icon" type="image/x-icon" href="medipredict.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
@@ -11,27 +11,35 @@
   <script src="config.js"></script>
 </head>
 <body class="min-h-screen bg-[#030712] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-  <div class="min-h-screen flex flex-col md:flex-row">
+  <div class="min-h-screen flex flex-col lg:flex-row">
 
-    <aside class="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-zinc-800/80 bg-[#0b0d12] flex flex-col justify-between p-4">
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800/80 bg-[#0b0d12] flex flex-col justify-between p-4">
       <div>
-        <div class="flex items-center justify-between md:justify-start gap-2.5 px-2 py-1.5 mb-4 md:mb-6">
+        <div class="flex items-center justify-between lg:justify-start gap-2.5 px-2 py-1.5 mb-4 lg:mb-6">
           <div class="flex items-center gap-2.5">
             <div class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
               <img src="medipredict.png" alt="MediPredict" class="h-5 w-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
               <i class="fas fa-wave-square text-emerald-400 text-xs hidden"></i>
             </div>
-            <span class="text-sm font-semibold tracking-tight text-zinc-100">MediPredict</span>
+            <div>
+              <span class="text-sm font-semibold tracking-tight text-zinc-100 block leading-none">MediPredict</span>
+              <span class="text-[10px] text-zinc-500">Clinical Suite</span>
+            </div>
           </div>
-          <button onclick="logout()" class="md:hidden text-xs text-red-400 hover:text-red-300 px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-[#121212]">
+          <button onclick="logout()" class="lg:hidden text-xs text-red-400 hover:text-red-300 px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-[#121212]">
             Logout
           </button>
         </div>
 
-        <nav class="flex md:flex-col gap-1 overflow-x-auto pb-1 md:pb-0">
+        <nav class="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
           <a href="dashboard.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-emerald-400 border border-zinc-800 whitespace-nowrap">
             <i class="fas fa-home w-4 text-center"></i>
             <span>Home</span>
+          </a>
+          <a href="patients.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-user-friends w-4 text-center"></i>
+            <span>Patients</span>
           </a>
           <a href="add_patient.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
             <i class="fas fa-plus w-4 text-center"></i>
@@ -42,15 +50,15 @@
             <span>Dataset</span>
           </a>
           <a href="admins.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
-            <i class="fas fa-user-md w-4 text-center"></i>
+            <i class="fas fa-user-cog w-4 text-center"></i>
             <span>Admins</span>
           </a>
         </nav>
       </div>
 
-      <div class="hidden md:block pt-4 border-t border-zinc-800/80">
-        <div class="px-3 mb-3">
-          <p id="sidebar-doctor-name" class="text-xs font-medium text-zinc-200 truncate">Loading...</p>
+      <div class="hidden lg:block pt-4 border-t border-zinc-800/80 space-y-3">
+        <div class="px-3 py-2.5 rounded-lg bg-[#121212] border border-zinc-800/80">
+          <p id="sidebar-doctor-name" class="text-xs font-semibold text-zinc-100 truncate">Loading...</p>
           <p id="sidebar-doctor-user" class="text-[11px] text-zinc-500 truncate">@doctor</p>
         </div>
         <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition">
@@ -60,59 +68,291 @@
       </div>
     </aside>
 
-    <main class="flex-1 p-6 md:p-10 max-w-5xl w-full">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-800/80">
+    <!-- Main Workspace -->
+    <main class="flex-1 p-5 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- Top Header -->
+      <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800/80">
         <div>
-          <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Workspace</p>
-          <h1 id="welcome-text" class="text-2xl font-semibold tracking-tight text-zinc-100">Hello, Doctor</h1>
+          <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Doctor Command Center</p>
+          <h1 id="welcome-text" class="text-2xl font-semibold tracking-tight text-zinc-100 mt-0.5">Hello, Doctor</h1>
+          <p id="date-label" class="text-xs text-zinc-500 mt-1"></p>
         </div>
-        <a href="add_patient.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 transition w-fit">
-          <i class="fas fa-plus text-xs"></i>
-          <span>Add Patient</span>
-        </a>
-      </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a href="dataset.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium text-zinc-200 bg-[#121212] border border-zinc-800 hover:border-zinc-700 transition">
+            <i class="fas fa-download text-zinc-400"></i>
+            <span>Export Dataset</span>
+          </a>
+          <a href="add_patient.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 transition">
+            <i class="fas fa-plus"></i>
+            <span>Add Patient</span>
+          </a>
+        </div>
+      </header>
 
-      <div id="error-box" class="hidden mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"></div>
+      <div id="error-box" class="hidden rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"></div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5">
-          <p class="text-xs text-zinc-500 mb-2">Your Patients</p>
-          <p id="stat-patients" class="text-2xl font-semibold text-zinc-100">—</p>
-        </div>
-        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5">
-          <p class="text-xs text-zinc-500 mb-2">Clinic Doctors</p>
-          <p id="stat-doctors" class="text-2xl font-semibold text-zinc-100">—</p>
-        </div>
-        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5">
-          <p class="text-xs text-zinc-500 mb-2">Latest Entry</p>
-          <p id="stat-latest" class="text-sm font-medium text-zinc-300 mt-1.5">—</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-        <a href="add_patient.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-5 transition">
-          <div class="flex items-center justify-between mb-3">
-            <i class="fas fa-file-medical text-emerald-400"></i>
-            <i class="fas fa-arrow-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+      <!-- KPI Strip -->
+      <section class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-4">
+          <div class="flex items-center justify-between text-zinc-500 text-xs mb-2">
+            <span>Total Patients</span>
+            <i class="fas fa-users text-emerald-400"></i>
           </div>
-          <h2 class="text-sm font-semibold text-zinc-100">New Case History</h2>
-          <p class="text-xs text-zinc-400 mt-1">Record diabetes complaints, physical exam, and remedy notes.</p>
+          <p id="kpi-total" class="text-2xl font-semibold text-zinc-100">—</p>
+          <p id="kpi-sub-types" class="text-[11px] text-zinc-500 mt-1">Type 1: — · Type 2: —</p>
+        </div>
+
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-4">
+          <div class="flex items-center justify-between text-zinc-500 text-xs mb-2">
+            <span>Verified Remedies</span>
+            <i class="fas fa-check-circle text-emerald-400"></i>
+          </div>
+          <p id="kpi-verified" class="text-2xl font-semibold text-zinc-100">—</p>
+          <p class="text-[11px] text-zinc-500 mt-1">Confirmed clinical entries</p>
+        </div>
+
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-4">
+          <div class="flex items-center justify-between text-zinc-500 text-xs mb-2">
+            <span>Clinic Admins</span>
+            <i class="fas fa-user-shield text-emerald-400"></i>
+          </div>
+          <p id="kpi-admins" class="text-2xl font-semibold text-zinc-100">—</p>
+          <p class="text-[11px] text-zinc-500 mt-1">Active doctor profiles</p>
+        </div>
+
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-4">
+          <div class="flex items-center justify-between text-zinc-500 text-xs mb-2">
+            <span>Latest Case</span>
+            <i class="fas fa-clock text-emerald-400"></i>
+          </div>
+          <p id="kpi-latest-name" class="text-sm font-semibold text-zinc-100 truncate mt-1">—</p>
+          <p id="kpi-latest-date" class="text-[11px] text-zinc-500 mt-1">No submissions yet</p>
+        </div>
+      </section>
+
+      <!-- Quick Modules Grid -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <a href="add_patient.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-4 transition">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <i class="fas fa-file-medical text-xs"></i>
+            </span>
+            <i class="fas fa-arrow-up-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+          </div>
+          <h2 class="text-sm font-semibold text-zinc-100">Diabetes History Form</h2>
+          <p class="text-xs text-zinc-400 mt-1">Capture totality, labs, and remedy choices.</p>
         </a>
 
-        <a href="dataset.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-5 transition">
-          <div class="flex items-center justify-between mb-3">
-            <i class="fas fa-table text-emerald-400"></i>
-            <i class="fas fa-arrow-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+        <a href="patients.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-4 transition">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+              <i class="fas fa-user-friends text-xs"></i>
+            </span>
+            <i class="fas fa-arrow-up-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
           </div>
-          <h2 class="text-sm font-semibold text-zinc-100">Patient Dataset</h2>
-          <p class="text-xs text-zinc-400 mt-1">Inspect all saved records and export the dataset as CSV.</p>
+          <h2 class="text-sm font-semibold text-zinc-100">Patients Directory</h2>
+          <p class="text-xs text-zinc-400 mt-1">Browse case summaries and follow-up dates.</p>
         </a>
-      </div>
+
+        <a href="dataset.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-4 transition">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+              <i class="fas fa-table text-xs"></i>
+            </span>
+            <i class="fas fa-arrow-up-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+          </div>
+          <h2 class="text-sm font-semibold text-zinc-100">Dataset &amp; CSV</h2>
+          <p class="text-xs text-zinc-400 mt-1">Full matrix view and ML training export.</p>
+        </a>
+
+        <a href="admins.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-4 transition">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+              <i class="fas fa-user-cog text-xs"></i>
+            </span>
+            <i class="fas fa-arrow-up-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+          </div>
+          <h2 class="text-sm font-semibold text-zinc-100">Admins &amp; Doctors</h2>
+          <p class="text-xs text-zinc-400 mt-1">View accounts linked to Supabase Auth.</p>
+        </a>
+      </section>
+
+      <!-- Main Split: Recent Cases Table + Clinic Notes/Breakdown -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Recent Patients Table -->
+        <div class="xl:col-span-8 bg-[#121212] border border-zinc-800 rounded-xl overflow-hidden">
+          <div class="p-4 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold text-zinc-100">Recent Patient Cases</h2>
+              <p class="text-xs text-zinc-500">Filtered to your doctor profile</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative">
+                <i class="fas fa-search text-xs text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  id="search-input"
+                  type="text"
+                  placeholder="Search name or type..."
+                  class="pl-8 pr-3 py-1.5 text-xs bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <a href="dataset.html" class="text-xs text-emerald-400 hover:text-emerald-300 px-2 py-1.5">View all</a>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-800/80 text-[11px] uppercase tracking-wider text-zinc-500 bg-[#0b0d12]/60">
+                  <th class="py-3 px-4 font-medium">Patient</th>
+                  <th class="py-3 px-4 font-medium">Type</th>
+                  <th class="py-3 px-4 font-medium">Duration</th>
+                  <th class="py-3 px-4 font-medium">Remedy</th>
+                  <th class="py-3 px-4 font-medium">Date</th>
+                </tr>
+              </thead>
+              <tbody id="recent-patients-body" class="divide-y divide-zinc-800/60 text-xs text-zinc-300">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-zinc-500">Loading records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column: Distribution Bars + Quick Scratchpad -->
+        <div class="xl:col-span-4 space-y-6">
+          <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-zinc-100">Cohort Breakdown</h2>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-zinc-400">Type 1 Diabetes</span>
+                <span id="bar-t1-label" class="text-zinc-200 font-medium">0%</span>
+              </div>
+              <div class="h-2 rounded-full bg-zinc-900 overflow-hidden">
+                <div id="bar-t1" class="h-full bg-sky-400 rounded-full transition-all" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-zinc-400">Type 2 Diabetes</span>
+                <span id="bar-t2-label" class="text-zinc-200 font-medium">0%</span>
+              </div>
+              <div class="h-2 rounded-full bg-zinc-900 overflow-hidden">
+                <div id="bar-t2" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-zinc-400">Prediction Verified</span>
+                <span id="bar-ver-label" class="text-zinc-200 font-medium">0%</span>
+              </div>
+              <div class="h-2 rounded-full bg-zinc-900 overflow-hidden">
+                <div id="bar-ver" class="h-full bg-indigo-400 rounded-full transition-all" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-zinc-100">Quick Consultation Notes</h2>
+              <span id="note-status" class="text-[11px] text-zinc-500">Saved locally</span>
+            </div>
+            <textarea
+              id="doctor-notes"
+              rows="5"
+              placeholder="Follow-up reminders, lab checks, remedy notes..."
+              class="w-full p-3 text-xs bg-[#0b0d12] border border-zinc-800 rounded-lg text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500"
+            ></textarea>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
+  <!-- Case Preview Modal -->
+  <div id="case-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#121212] border border-zinc-800 rounded-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-4 border-b border-zinc-800 pb-3">
+        <div>
+          <h3 id="modal-name" class="text-base font-semibold text-zinc-100">Patient</h3>
+          <p id="modal-meta" class="text-xs text-zinc-500"></p>
+        </div>
+        <button onclick="closeModal()" class="text-zinc-400 hover:text-zinc-100 text-sm px-2 py-1">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <p class="text-zinc-500 uppercase tracking-wider text-[10px] mb-1">Chief Complaints</p>
+          <p id="modal-complaints" class="text-zinc-200 bg-[#0b0d12] border border-zinc-800/80 rounded-lg p-3 whitespace-pre-wrap"></p>
+        </div>
+        <div>
+          <p class="text-zinc-500 uppercase tracking-wider text-[10px] mb-1">Remedy Choice</p>
+          <p id="modal-remedy" class="text-zinc-200 bg-[#0b0d12] border border-zinc-800/80 rounded-lg p-3 whitespace-pre-wrap"></p>
+        </div>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-100">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    let cachedPatients = [];
+
+    function openModal(patient) {
+      document.getElementById("modal-name").textContent = patient.name || "Unnamed";
+      document.getElementById("modal-meta").textContent =
+        `${patient.age ?? "—"} yrs · ${patient.sex || "—"} · ${patient.diabetes_type || "—"} · ${patient.submission_date || "No date"}`;
+      document.getElementById("modal-complaints").textContent = patient.chief_complaints || "None recorded.";
+      document.getElementById("modal-remedy").textContent =
+        patient.predicted_medicine_name || patient.remedy_choice || "Not specified.";
+      document.getElementById("case-modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("case-modal").classList.add("hidden");
+    }
+
+    function renderPatientsTable(rows) {
+      const tbody = document.getElementById("recent-patients-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-zinc-500">No matching patient records.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      rows.slice(0, 8).forEach((p) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-zinc-900/60 cursor-pointer transition";
+        tr.addEventListener("click", () => openModal(p));
+
+        const remedy = p.predicted_medicine_name || p.remedy_choice || "—";
+        const badgeClass = p.prediction_verified
+          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+          : "bg-zinc-800/80 text-zinc-400 border-zinc-700/60";
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-medium text-zinc-100">${escapeHtml(p.name)} <span class="text-zinc-500 font-normal">(${escapeHtml(p.age ?? "—")})</span></td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded border text-[11px] ${badgeClass}">${escapeHtml(p.diabetes_type || "—")}</span></td>
+          <td class="py-3 px-4 text-zinc-400">${escapeHtml(p.diabetes_duration ?? "—")} yrs</td>
+          <td class="py-3 px-4 text-zinc-300 max-w-[200px] truncate">${escapeHtml(remedy)}</td>
+          <td class="py-3 px-4 text-zinc-500 whitespace-nowrap">${escapeHtml(p.submission_date || "—")}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     (async () => {
+      document.getElementById("date-label").textContent = new Date().toLocaleDateString(undefined, {
+        weekday: "long", year: "numeric", month: "short", day: "numeric"
+      });
+
       const auth = await requireAuth();
       if (!auth) return;
 
@@ -120,25 +360,66 @@
       document.getElementById("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
       document.getElementById("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
 
-      const [patientsRes, doctorsRes, latestRes] = await Promise.all([
-        sb.from("patients").select("id", { count: "exact", head: true }).eq("doctor_id", auth.doctor.doctor_id),
-        sb.from("doctors").select("doctor_id", { count: "exact", head: true }),
-        sb.from("patients").select("name, submission_date").eq("doctor_id", auth.doctor.doctor_id).order("id", { ascending: false }).limit(1)
+      const noteKey = `medipredict_notes_${auth.doctor.doctor_id}`;
+      const notesEl = document.getElementById("doctor-notes");
+      notesEl.value = localStorage.getItem(noteKey) || "";
+      notesEl.addEventListener("input", () => {
+        localStorage.setItem(noteKey, notesEl.value);
+        document.getElementById("note-status").textContent = "Saved";
+      });
+
+      const [patientsRes, adminsRes] = await Promise.all([
+        sb.from("patients")
+          .select("id, name, age, sex, diabetes_type, diabetes_duration, chief_complaints, remedy_choice, predicted_medicine_name, prediction_verified, submission_date")
+          .eq("doctor_id", auth.doctor.doctor_id)
+          .order("id", { ascending: false }),
+        sb.from("doctors").select("doctor_id", { count: "exact", head: true })
       ]);
 
       const errorBox = document.getElementById("error-box");
-      if (patientsRes.error || doctorsRes.error) {
-        errorBox.textContent = (patientsRes.error || doctorsRes.error).message;
+      if (patientsRes.error || adminsRes.error) {
+        errorBox.textContent = (patientsRes.error || adminsRes.error).message;
         errorBox.classList.remove("hidden");
       }
 
-      document.getElementById("stat-patients").textContent = patientsRes.count ?? 0;
-      document.getElementById("stat-doctors").textContent = doctorsRes.count ?? 0;
+      const patients = patientsRes.data || [];
+      cachedPatients = patients;
 
-      const latest = latestRes.data && latestRes.data[0];
-      document.getElementById("stat-latest").textContent = latest
-        ? `${latest.name}${latest.submission_date ? ` (${latest.submission_date})` : ""}`
-        : "No records yet";
+      const total = patients.length;
+      const t1 = patients.filter(p => p.diabetes_type === "Type 1").length;
+      const t2 = patients.filter(p => p.diabetes_type === "Type 2").length;
+      const verified = patients.filter(p => Number(p.prediction_verified) === 1).length;
+
+      document.getElementById("kpi-total").textContent = total;
+      document.getElementById("kpi-sub-types").textContent = `Type 1: ${t1} · Type 2: ${t2}`;
+      document.getElementById("kpi-verified").textContent = verified;
+      document.getElementById("kpi-admins").textContent = adminsRes.count ?? 0;
+
+      if (patients[0]) {
+        document.getElementById("kpi-latest-name").textContent = patients[0].name;
+        document.getElementById("kpi-latest-date").textContent = patients[0].submission_date || "Recent entry";
+      }
+
+      const pct = (n) => total ? Math.round((n / total) * 100) : 0;
+      const p1 = pct(t1), p2 = pct(t2), pv = pct(verified);
+      document.getElementById("bar-t1").style.width = `${p1}%`;
+      document.getElementById("bar-t2").style.width = `${p2}%`;
+      document.getElementById("bar-ver").style.width = `${pv}%`;
+      document.getElementById("bar-t1-label").textContent = `${p1}%`;
+      document.getElementById("bar-t2-label").textContent = `${p2}%`;
+      document.getElementById("bar-ver-label").textContent = `${pv}%`;
+
+      renderPatientsTable(cachedPatients);
+
+      document.getElementById("search-input").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) return renderPatientsTable(cachedPatients);
+        renderPatientsTable(cachedPatients.filter(p =>
+          (p.name || "").toLowerCase().includes(q) ||
+          (p.diabetes_type || "").toLowerCase().includes(q) ||
+          (p.remedy_choice || "").toLowerCase().includes(q)
+        ));
+      });
     })();
   </script>
 </body>
