@@ -4,382 +4,219 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MediPredict — Doctor Dashboard</title>
-  <link rel="icon" type="image/x-icon" href="medipredict.png" />
+  <link rel="icon" href="medipredict.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
+    } } };
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <style type="text/tailwindcss">
+    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
+    :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+  </style>
 </head>
-<body class="min-h-screen bg-[#f4f7fb] text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
-  <div class="min-h-screen flex flex-col lg:flex-row">
+<body class="min-h-screen bg-mist font-sans text-ink antialiased">
+<div class="min-h-screen lg:flex">
 
-    <!-- Sticky Sidebar (Logout always visible on desktop) -->
-    <aside class="w-full lg:w-64 shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between p-4">
+  <aside class="bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
+    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+          <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical text-brand hidden"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block font-bold leading-tight">MediPredict</span>
+          <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
+        </div>
+      </div>
+      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+    </div>
+    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-home w-4"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends w-4"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    </nav>
+    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
+      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
+      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div>
-        <div class="flex items-center justify-between gap-2 px-2 py-1.5 mb-4 lg:mb-6">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="h-9 w-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0 overflow-hidden">
-              <img src="medipredict.png" alt="MediPredict" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-              <i class="fas fa-notes-medical text-indigo-600 text-sm hidden"></i>
-            </div>
-            <div class="truncate">
-              <span class="text-sm font-bold text-slate-900 block leading-tight">MediPredict</span>
-              <span id="sidebar-doctor-name" class="text-xs text-slate-500 truncate block">Loading...</span>
-            </div>
-          </div>
-
-          <!-- Mobile Logout (always visible without scrolling) -->
-          <button
-            onclick="logout()"
-            class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition shrink-0"
-          >
-            <i class="fas fa-sign-out-alt"></i>
-            <span>Logout</span>
-          </button>
-        </div>
-
-        <nav class="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
-          <a href="dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 whitespace-nowrap">
-            <i class="fas fa-home w-4 text-center"></i>
-            <span>Home</span>
-          </a>
-          <a href="patients.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
-            <i class="fas fa-user-friends w-4 text-center text-slate-400"></i>
-            <span>Patients</span>
-          </a>
-          <a href="add_patient.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
-            <i class="fas fa-user-plus w-4 text-center text-slate-400"></i>
-            <span>Add Patient</span>
-          </a>
-          <a href="dataset.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
-            <i class="fas fa-database w-4 text-center text-slate-400"></i>
-            <span>Dataset</span>
-          </a>
-          <a href="admins.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
-            <i class="fas fa-user-cog w-4 text-center text-slate-400"></i>
-            <span>Admins</span>
-          </a>
-        </nav>
+        <h1 id="welcome-text" class="text-2xl sm:text-3xl font-bold tracking-tight">Hello, Doctor</h1>
+        <p id="date-text" class="mt-1 text-sm text-slate-500"></p>
       </div>
-
-      <!-- Desktop Logout Footer (pinned at bottom of viewport) -->
-      <div class="hidden lg:block pt-4 border-t border-slate-100 space-y-2">
-        <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2.5">
-          <i class="fas fa-user-md text-indigo-600 text-sm"></i>
-          <div class="min-w-0">
-            <p id="sidebar-doctor-user" class="text-xs font-medium text-slate-700 truncate">@doctor</p>
-            <p class="text-[11px] text-emerald-600 flex items-center gap-1">
-              <i class="fas fa-circle text-[7px]"></i> Active session
-            </p>
-          </div>
-        </div>
-        <button
-          onclick="logout()"
-          class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition"
-        >
-          <i class="fas fa-sign-out-alt"></i>
-          <span>Logout</span>
-        </button>
+      <div class="flex gap-2">
+        <a href="dataset.html" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"><i class="fas fa-file-csv mr-2 text-brand"></i>CSV</a>
+        <a href="add_patient.html" class="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"><i class="fas fa-plus mr-2"></i>Add patient</a>
       </div>
-    </aside>
+    </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 p-5 sm:p-7 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+    <div id="error-box" role="alert" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      <i class="fas fa-exclamation-circle mr-2"></i><span id="error-text"></span>
+    </div>
 
-      <!-- Clean Header -->
-      <header class="bg-white border border-slate-200/90 rounded-2xl px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <div class="h-11 w-11 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 shrink-0">
-            <i class="fas fa-stethoscope text-lg"></i>
-          </div>
-          <div>
-            <h1 id="welcome-text" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Hello, Doctor</h1>
-            <p id="date-label" class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
-              <i class="far fa-calendar-alt text-slate-400"></i>
-              <span id="date-text"></span>
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2.5">
-          <a href="dataset.html" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
-            <i class="fas fa-file-csv text-emerald-600"></i>
-            <span>CSV</span>
-          </a>
-          <a href="add_patient.html" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition">
-            <i class="fas fa-plus"></i>
-            <span>Add Patient</span>
-          </a>
-        </div>
-      </header>
-
-      <div id="error-box" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 flex items-center gap-2.5">
-        <i class="fas fa-exclamation-circle"></i>
-        <span id="error-text"></span>
+    <section class="rounded-xl bg-white border border-slate-200 grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+      <div class="p-5">
+        <p class="text-sm text-slate-500">Total patients</p>
+        <p id="kpi-total" class="mt-1 text-4xl font-bold tabular-nums">—</p>
+        <p id="cohort-total-label" class="mt-2 text-xs text-slate-500">0 cases</p>
       </div>
-
-      <!-- Focused KPIs (Only 2 cards) + Cohort Stacked Bar -->
-      <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <div class="md:col-span-3 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div class="h-12 w-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <i class="fas fa-users text-lg"></i>
-          </div>
-          <div>
-            <p class="text-xs font-medium text-slate-500">Total Patients</p>
-            <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-0.5">—</p>
-          </div>
+      <div class="p-5">
+        <p class="text-sm text-slate-500">Verified remedies</p>
+        <p id="kpi-verified" class="mt-1 text-4xl font-bold tabular-nums">—</p>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div id="seg-ver" class="h-full w-0 bg-emerald-500 transition-all duration-500"></div></div>
+        <p class="mt-2 text-xs text-slate-500"><span id="count-ver">0</span> verified</p>
+      </div>
+      <div class="p-5">
+        <p class="text-sm text-slate-500">Diabetes type</p>
+        <div class="mt-5 flex h-3 overflow-hidden rounded-full bg-slate-100">
+          <div id="seg-t1" class="h-full w-0 bg-sky-500 transition-all duration-500"></div>
+          <div id="seg-t2" class="h-full w-0 bg-brand transition-all duration-500"></div>
         </div>
-
-        <div class="md:col-span-3 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div class="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <i class="fas fa-check-circle text-lg"></i>
-          </div>
-          <div>
-            <p class="text-xs font-medium text-slate-500">Verified Remedies</p>
-            <p id="kpi-verified" class="text-2xl font-bold text-slate-900 mt-0.5">—</p>
-          </div>
+        <div class="mt-4 flex gap-5 text-sm">
+          <span><i class="fas fa-circle mr-1.5 text-[8px] text-sky-500"></i>Type 1 <strong id="count-t1">0</strong></span>
+          <span><i class="fas fa-circle mr-1.5 text-[8px] text-brand"></i>Type 2 <strong id="count-t2">0</strong></span>
         </div>
+      </div>
+    </section>
 
-        <!-- Cohort Breakdown (Stacked Bar Chart) -->
-        <div class="md:col-span-6 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <i class="fas fa-chart-bar text-indigo-600 text-sm"></i>
-              <h2 class="text-sm font-bold text-slate-800">Cohort Breakdown</h2>
-            </div>
-            <span id="cohort-total-label" class="text-xs font-medium text-slate-500">0 cases</span>
-          </div>
-
-          <div class="h-3.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
-            <div id="seg-t1" class="bg-sky-500 h-full transition-all duration-500" style="width:0%" title="Type 1"></div>
-            <div id="seg-t2" class="bg-indigo-600 h-full transition-all duration-500" style="width:0%" title="Type 2"></div>
-            <div id="seg-ver" class="bg-emerald-500 h-full transition-all duration-500" style="width:0%" title="Verified"></div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
-            <span class="inline-flex items-center gap-1.5">
-              <i class="fas fa-circle text-[8px] text-sky-500"></i>
-              Type 1: <strong id="count-t1" class="text-slate-900">0</strong>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <i class="fas fa-circle text-[8px] text-indigo-600"></i>
-              Type 2: <strong id="count-t2" class="text-slate-900">0</strong>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <i class="fas fa-circle text-[8px] text-emerald-500"></i>
-              Verified: <strong id="count-ver" class="text-slate-900">0</strong>
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Recent Patient Cases Board -->
-      <section class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <i class="fas fa-clipboard-list text-indigo-600"></i>
-            <h2 class="text-base font-bold text-slate-900">Recent Patient Cases</h2>
-          </div>
-
-          <div class="flex items-center gap-2.5">
-            <div class="relative flex-1 sm:w-60">
-              <i class="fas fa-search text-xs text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input
-                id="search-input"
-                type="text"
-                placeholder="Search patient or remedy..."
-                class="w-full pl-8 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 transition"
-              />
-            </div>
-            <a href="dataset.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition whitespace-nowrap">
-              <span>All Cases</span>
-              <i class="fas fa-arrow-right"></i>
-            </a>
-          </div>
-        </div>
-
-        <div id="cases-board" class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div class="col-span-full py-10 text-center text-sm text-slate-500">
-            <i class="fas fa-circle-notch fa-spin mr-2 text-indigo-600"></i>Loading patient cases...
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Case Detail Modal -->
-  <div id="case-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
+    <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
+        <h2 class="text-lg font-bold">Recent patient cases</h2>
         <div class="flex items-center gap-3">
-          <div class="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <i class="fas fa-user-injured"></i>
-          </div>
-          <div>
-            <h3 id="modal-name" class="text-base font-bold text-slate-900">Patient</h3>
-            <p id="modal-meta" class="text-xs text-slate-500"></p>
-          </div>
+          <input id="search-input" type="search" aria-label="Search cases" placeholder="Search patient or remedy" class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <a href="dataset.html" class="whitespace-nowrap text-sm font-semibold text-brand hover:underline">All cases</a>
         </div>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100">
-          <i class="fas fa-times"></i>
-        </button>
       </div>
+      <div id="cases-board" class="divide-y divide-slate-100">
+        <p class="py-10 text-center text-sm text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2 text-brand"></i>Loading patient cases...</p>
+      </div>
+    </section>
+  </main>
+</div>
 
-      <div class="space-y-3 text-sm">
-        <div>
-          <p class="text-xs font-semibold text-slate-500 mb-1 flex items-center gap-1.5">
-            <i class="fas fa-notes-medical text-indigo-600"></i> Chief Complaints
-          </p>
-          <p id="modal-complaints" class="text-slate-700 bg-slate-50 border border-slate-200/70 rounded-xl p-3 whitespace-pre-wrap"></p>
-        </div>
-        <div>
-          <p class="text-xs font-semibold text-slate-500 mb-1 flex items-center gap-1.5">
-            <i class="fas fa-pills text-emerald-600"></i> Remedy Choice
-          </p>
-          <p id="modal-remedy" class="text-slate-700 bg-slate-50 border border-slate-200/70 rounded-xl p-3 whitespace-pre-wrap"></p>
-        </div>
+<div id="case-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onclick="if (event.target === this) closeModal()">
+  <div role="dialog" aria-modal="true" aria-labelledby="modal-name" class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-white p-6 space-y-4">
+    <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
+      <div>
+        <h3 id="modal-name" class="text-lg font-bold">Patient</h3>
+        <p id="modal-meta" class="text-sm text-slate-500"></p>
       </div>
-
-      <div class="flex justify-end pt-1">
-        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white">
-          Close
-        </button>
-      </div>
+      <button id="modal-close" onclick="closeModal()" aria-label="Close" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><i class="fas fa-times"></i></button>
+    </div>
+    <div>
+      <p class="mb-1 text-sm font-semibold">Chief complaints</p>
+      <p id="modal-complaints" class="whitespace-pre-wrap rounded-lg bg-mist p-3 text-sm"></p>
+    </div>
+    <div>
+      <p class="mb-1 text-sm font-semibold">Remedy choice</p>
+      <p id="modal-remedy" class="whitespace-pre-wrap rounded-lg bg-mist p-3 text-sm"></p>
     </div>
   </div>
+</div>
 
-  <script>
-    let cachedPatients = [];
+<script>
+  let cachedPatients = [];
+  const $ = (id) => document.getElementById(id);
 
-    function openModal(p) {
-      document.getElementById("modal-name").textContent = p.name || "Unnamed";
-      document.getElementById("modal-meta").textContent =
-        `${p.age ?? "—"} yrs · ${p.sex || "—"} · ${p.diabetes_type || "—"} · ${p.submission_date || "No date"}`;
-      document.getElementById("modal-complaints").textContent = p.chief_complaints || "None recorded.";
-      document.getElementById("modal-remedy").textContent =
-        p.predicted_medicine_name || p.remedy_choice || "Not specified.";
-      document.getElementById("case-modal").classList.remove("hidden");
+  function openModal(p) {
+    $("modal-name").textContent = p.name || "Unnamed";
+    $("modal-meta").textContent = `${p.age ?? "—"} yrs, ${p.sex || "—"}, ${p.diabetes_type || "—"}, ${p.submission_date || "No date"}`;
+    $("modal-complaints").textContent = p.chief_complaints || "None recorded.";
+    $("modal-remedy").textContent = p.predicted_medicine_name || p.remedy_choice || "Not specified.";
+    $("case-modal").classList.remove("hidden");
+    $("modal-close").focus();
+  }
+
+  function closeModal() { $("case-modal").classList.add("hidden"); }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+  function renderCasesBoard(rows) {
+    const board = $("cases-board");
+    if (!rows.length) {
+      board.innerHTML = `<p class="py-10 text-center text-sm text-slate-500">No matching cases. Try another search or add a patient.</p>`;
+      return;
+    }
+    board.innerHTML = "";
+    rows.slice(0, 6).forEach((p) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "w-full grid grid-cols-[1fr_auto] sm:grid-cols-[2fr_2fr_auto_6rem] items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-3.5 text-left hover:bg-mist";
+      row.addEventListener("click", () => openModal(p));
+      const verified = Number(p.prediction_verified) === 1;
+      row.innerHTML = `
+        <span class="min-w-0">
+          <span class="block truncate font-semibold">${escapeHtml(p.name || "Unnamed")}</span>
+          <span class="block text-xs text-slate-500">${escapeHtml(p.diabetes_type || "—")}, ${escapeHtml(p.age ?? "—")} yrs</span>
+        </span>
+        <span class="order-3 sm:order-none truncate text-sm text-slate-600">${escapeHtml(p.predicted_medicine_name || p.remedy_choice || "Pending remedy")}</span>
+        <span class="justify-self-end rounded-full px-2.5 py-0.5 text-xs font-semibold ${verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${verified ? "Verified" : "Draft"}</span>
+        <span class="order-4 sm:order-none text-right text-xs text-slate-500">${escapeHtml(p.submission_date || "—")}</span>`;
+      board.appendChild(row);
+    });
+  }
+
+  (async () => {
+    $("date-text").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "short", day: "numeric" });
+
+    const auth = await requireAuth();
+    if (!auth) return;
+
+    $("welcome-text").textContent = `Hello, ${auth.doctor.doctor_name}`;
+    $("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
+    $("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+
+    const { data, error } = await sb
+      .from("patients")
+      .select("id, name, age, sex, diabetes_type, diabetes_duration, chief_complaints, remedy_choice, predicted_medicine_name, prediction_verified, submission_date")
+      .eq("doctor_id", auth.doctor.doctor_id)
+      .order("id", { ascending: false });
+
+    if (error) {
+      $("error-text").textContent = error.message;
+      $("error-box").classList.remove("hidden");
     }
 
-    function closeModal() {
-      document.getElementById("case-modal").classList.add("hidden");
-    }
+    cachedPatients = data || [];
+    const total = cachedPatients.length;
+    const t1 = cachedPatients.filter(p => p.diabetes_type === "Type 1").length;
+    const t2 = cachedPatients.filter(p => p.diabetes_type === "Type 2").length;
+    const verified = cachedPatients.filter(p => Number(p.prediction_verified) === 1).length;
 
-    function renderCasesBoard(rows) {
-      const board = document.getElementById("cases-board");
-      if (!rows.length) {
-        board.innerHTML = `
-          <div class="col-span-full py-10 text-center text-sm text-slate-500">
-            <i class="fas fa-folder-open text-slate-400 text-xl mb-2 block"></i>
-            No patient cases found.
-          </div>`;
-        return;
-      }
+    $("kpi-total").textContent = total;
+    $("kpi-verified").textContent = verified;
+    $("cohort-total-label").textContent = `${total} cases`;
+    $("count-t1").textContent = t1;
+    $("count-t2").textContent = t2;
+    $("count-ver").textContent = verified;
 
-      board.innerHTML = "";
-      rows.slice(0, 6).forEach((p) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "text-left bg-slate-50/80 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl p-4 transition flex flex-col justify-between gap-3";
-        card.addEventListener("click", () => openModal(p));
+    const pct = (n) => `${(n / Math.max(total, 1)) * 100}%`;
+    $("seg-t1").style.width = pct(t1);
+    $("seg-t2").style.width = pct(t2);
+    $("seg-ver").style.width = pct(verified);
 
-        const verified = Number(p.prediction_verified) === 1;
-        const remedy = p.predicted_medicine_name || p.remedy_choice || "Pending remedy";
+    renderCasesBoard(cachedPatients);
 
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="h-9 w-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shrink-0">
-                <i class="fas fa-user text-sm"></i>
-              </div>
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
-                <p class="text-xs text-slate-500">
-                  <i class="fas fa-heartbeat text-rose-400 mr-1"></i>${escapeHtml(p.diabetes_type || "—")} · ${escapeHtml(p.age ?? "—")} yrs
-                </p>
-              </div>
-            </div>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
-              verified
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                : "bg-amber-50 text-amber-700 border border-amber-200"
-            }">
-              <i class="fas ${verified ? "fa-check" : "fa-hourglass-half"} text-[9px]"></i>
-              ${verified ? "Verified" : "Draft"}
-            </span>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 text-xs text-slate-600 pt-2 border-t border-slate-200/70">
-            <span class="truncate flex items-center gap-1.5">
-              <i class="fas fa-capsules text-sky-600"></i>
-              ${escapeHtml(remedy)}
-            </span>
-            <span class="text-slate-400 shrink-0 flex items-center gap-1">
-              <i class="far fa-calendar"></i>
-              ${escapeHtml(p.submission_date || "—")}
-            </span>
-          </div>
-        `;
-        board.appendChild(card);
-      });
-    }
-
-    (async () => {
-      document.getElementById("date-text").textContent = new Date().toLocaleDateString(undefined, {
-        weekday: "long", year: "numeric", month: "short", day: "numeric"
-      });
-
-      const auth = await requireAuth();
-      if (!auth) return;
-
-      document.getElementById("welcome-text").textContent = `Hello, ${auth.doctor.doctor_name}`;
-      document.getElementById("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
-      document.getElementById("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
-
-      const { data, error } = await sb
-        .from("patients")
-        .select("id, name, age, sex, diabetes_type, diabetes_duration, chief_complaints, remedy_choice, predicted_medicine_name, prediction_verified, submission_date")
-        .eq("doctor_id", auth.doctor.doctor_id)
-        .order("id", { ascending: false });
-
-      if (error) {
-        document.getElementById("error-text").textContent = error.message;
-        document.getElementById("error-box").classList.remove("hidden");
-      }
-
-      const patients = data || [];
-      cachedPatients = patients;
-
-      const total = patients.length;
-      const t1 = patients.filter(p => p.diabetes_type === "Type 1").length;
-      const t2 = patients.filter(p => p.diabetes_type === "Type 2").length;
-      const verified = patients.filter(p => Number(p.prediction_verified) === 1).length;
-
-      document.getElementById("kpi-total").textContent = total;
-      document.getElementById("kpi-verified").textContent = verified;
-      document.getElementById("cohort-total-label").textContent = `${total} cases`;
-      document.getElementById("count-t1").textContent = t1;
-      document.getElementById("count-t2").textContent = t2;
-      document.getElementById("count-ver").textContent = verified;
-
-      const denom = Math.max(total, 1);
-      document.getElementById("seg-t1").style.width = `${(t1 / denom) * 100}%`;
-      document.getElementById("seg-t2").style.width = `${(t2 / denom) * 100}%`;
-      document.getElementById("seg-ver").style.width = `${(verified / denom) * 100}%`;
-
-      renderCasesBoard(cachedPatients);
-
-      document.getElementById("search-input").addEventListener("input", (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        if (!q) return renderCasesBoard(cachedPatients);
-        renderCasesBoard(cachedPatients.filter(p =>
-          (p.name || "").toLowerCase().includes(q) ||
-          (p.diabetes_type || "").toLowerCase().includes(q) ||
-          (p.remedy_choice || "").toLowerCase().includes(q) ||
-          (p.predicted_medicine_name || "").toLowerCase().includes(q)
-        ));
-      });
-    })();
-  </script>
+    $("search-input").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      renderCasesBoard(cachedPatients.filter(p =>
+        [p.name, p.diabetes_type, p.remedy_choice, p.predicted_medicine_name]
+          .some(v => (v || "").toLowerCase().includes(q))
+      ));
+    });
+  })();
+</script>
 </body>
 </html>
