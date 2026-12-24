@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Admins</title>
+  <link rel="icon" href="medipredict.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
+    } } };
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style type="text/tailwindcss">
+    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
+    .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed; }
+    :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+  </style>
+</head>
+<body class="min-h-screen bg-mist font-sans text-ink antialiased">
+<div class="min-h-screen lg:flex">
+
+  <aside class="bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
+    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+          <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical text-brand hidden"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block font-bold leading-tight">MediPredict</span>
+          <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
+        </div>
+      </div>
+      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+    </div>
+    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home w-4"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends w-4"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
+      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle w-4"></i>Medicines</a>
+      <a href="admins.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    </nav>
+    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
+      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
+      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
+    <header>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Admins (<span id="admin-count">0</span>)</h1>
+      <p class="mt-1 text-sm text-slate-500">Doctor accounts linked to this workspace</p>
+    </header>
+    <div id="error-box" role="alert" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+    <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
+        <h2 class="text-lg font-bold">Accounts</h2>
+        <input id="search-input" type="search" aria-label="Search admins" placeholder="Search name or username" class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <ul id="list" class="divide-y divide-slate-100">
+        <li class="py-10 text-center text-sm text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2 text-brand"></i>Loading admin accounts...</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let admins = [], me = null;
+
+  function render() {
+    const q = $("search-input").value.trim().replace(/^@/, "").toLowerCase();
+    const rows = admins.filter(a => [a.doctor_name, a.username].some(v => (v || "").toLowerCase().includes(q)));
+    if (!rows.length) {
+      $("list").innerHTML = `<li class="py-10 text-center text-sm text-slate-500">No matching admin accounts.</li>`;
+      return;
+    }
+    $("list").innerHTML = rows.map(a => `
+      <li class="flex items-center gap-3 px-4 sm:px-5 py-3.5">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-mist text-brand"><i class="fas fa-user-md"></i></span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate font-semibold">${escapeHtml(a.doctor_name || "Unnamed")}</span>
+          <span class="block truncate text-xs text-slate-500">@${escapeHtml(a.username || "")}</span>
+        </span>
+        ${a.doctor_id === me ? '<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">You</span>' : ""}
+      </li>`).join("");
+  }
+
+  (async () => {
+    const auth = await requireAuth();
+    if (!auth) return;
+    me = auth.doctor.doctor_id;
+    $("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
+    $("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+
+    const { data, error } = await sb.from("doctors").select("doctor_id, doctor_name, username").order("doctor_name", { ascending: true });
+    if (error) {
+      $("list").innerHTML = "";
+      $("error-box").textContent = `Couldn't load admin accounts: ${error.message}`;
+      $("error-box").classList.remove("hidden");
+      return;
+    }
+    admins = data || [];
+    $("admin-count").textContent = admins.length;
+    render();
+    $("search-input").addEventListener("input", render);
+  })();
+</script>
+</body>
+</html>
