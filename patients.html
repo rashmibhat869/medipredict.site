@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Patients</title>
+  <link rel="icon" href="medipredict.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
+    } } };
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style type="text/tailwindcss">
+    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-primary { @apply bg-brand text-white hover:bg-teal-800; }
+    .btn-plain { @apply border border-slate-300 bg-white hover:bg-slate-50; }
+    .btn-danger { @apply border border-rose-200 bg-white text-rose-700 hover:bg-rose-50; }
+    .field { @apply mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal; }
+    .modal { @apply fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4; }
+    .modal.hidden { display: none; }
+    .panel { @apply w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-white p-6 space-y-4; }
+    .error { @apply rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700; }
+    :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+  </style>
+</head>
+<body class="min-h-screen bg-mist font-sans text-ink antialiased">
+<div class="min-h-screen lg:flex">
+
+  <aside class="bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
+    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+          <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical text-brand hidden"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block font-bold leading-tight">MediPredict</span>
+          <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
+        </div>
+      </div>
+      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+    </div>
+    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home w-4"></i>Home</a>
+      <a href="patients.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-user-friends w-4"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    </nav>
+    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
+      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
+      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Patients (<span id="patient-count">0</span>)</h1>
+        <p class="mt-1 text-sm text-slate-500">Review cases, predict remedies and manage records</p>
+      </div>
+      <a href="add_patient.html" class="btn btn-primary self-start sm:self-auto"><i class="fas fa-plus"></i>Add patient</a>
+    </header>
+
+    <div id="error-box" role="alert" class="hidden error"></div>
+    <div id="notice" role="status" class="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"></div>
+
+    <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
+        <div class="flex gap-2">
+          <button class="filter-btn btn" data-type="all">All types</button>
+          <button class="filter-btn btn" data-type="Type 1">Type 1</button>
+          <button class="filter-btn btn" data-type="Type 2">Type 2</button>
+        </div>
+        <input id="search-input" type="search" aria-label="Search patients" placeholder="Search patient or remedy" class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div id="list" class="divide-y divide-slate-100">
+        <p class="py-10 text-center text-sm text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2 text-brand"></i>Loading patients...</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="prediction-modal" class="hidden modal">
+  <div role="dialog" aria-modal="true" aria-labelledby="prediction-title" class="panel">
+    <h3 id="prediction-title" class="text-lg font-bold">Predicted medicine</h3>
+    <p id="prediction-patient" class="!mt-1 text-sm text-slate-500"></p>
+    <dl class="rounded-lg bg-mist p-3 text-sm space-y-1">
+      <div><dt class="inline font-semibold">Type:</dt> <dd id="type-text" class="inline"></dd></div>
+      <div><dt class="inline font-semibold">Name:</dt> <dd id="name-text" class="inline"></dd></div>
+    </dl>
+    <div id="prediction-error" role="alert" class="hidden error"></div>
+    <div id="edit-form" class="hidden space-y-3">
+      <label class="block text-sm font-medium">Medicine type<select id="medicine-type" class="field"></select></label>
+      <label class="block text-sm font-medium">Medicine name<select id="medicine-name" class="field"></select></label>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+      <button id="close-btn" class="btn btn-plain">Close</button>
+      <button id="edit-btn" class="btn btn-plain">Edit</button>
+      <button id="verify-btn" class="btn btn-primary">Verify and save</button>
+      <button id="remove-btn" class="btn btn-danger">Delete prediction</button>
+    </div>
+  </div>
+</div>
+
+<div id="password-modal" class="hidden modal">
+  <form id="password-form" role="dialog" aria-modal="true" aria-labelledby="password-title" class="panel">
+    <h3 id="password-title" class="text-lg font-bold">Confirm your identity</h3>
+    <p id="password-message" class="text-sm text-slate-600"></p>
+    <label class="block text-sm font-medium">Account password<input type="password" id="password-input" autocomplete="current-password" class="field" /></label>
+    <div id="password-error" role="alert" class="hidden error"></div>
+    <div class="flex justify-end gap-2">
+      <button type="button" id="password-cancel" class="btn btn-plain">Cancel</button>
+      <button type="submit" id="password-submit" class="btn bg-rose-600 text-white hover:bg-rose-700">Delete</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const FLASK_API_URL = "https://medipredict.site/my_flask_app/predict";
+  const medicineData = {
+    "Plant-based": ["Gymnema sylvestre", "Bitter Melon", "Fenugreek", "Cinnamon", "Aloe Vera", "Berberine"],
+    "Animal-based": ["Insulin (various types)", "GLP-1 Receptor Agonists (e.g., Liraglutide)", "Amylin Analogues (e.g., Pramlintide)"],
+    "Synthetic (Oral)": ["Metformin", "Sulfonylureas (e.g., Glipizide, Glyburide)", "SGLT2 Inhibitors (e.g., Empagliflozin, Dapagliflozin)", "DPP-4 Inhibitors (e.g., Sitagliptin, Saxagliptin)", "Thiazolidinediones (e.g., Pioglitazone)", "Alpha-glucosidase Inhibitors (e.g., Acarbose)", "Meglitinides (e.g., Repaglinide)"],
+    "Combination Therapies": ["Metformin + Glipizide", "Metformin + Sitagliptin", "Metformin + Empagliflozin", "Berberine + Statin"],
+    "Other Interventions": ["Dietary Changes", "Exercise Regimen", "Weight Management Counseling", "Blood Glucose Monitoring Plan"]
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
+  const message = (id, text) => { $(id).textContent = text; show(id); };
+  const isVerified = (p) => Number(p.prediction_verified) === 1;
+  const yes = (v) => [1, "1", "Yes", "yes", true].includes(v) ? 1 : 0;
+
+  let auth = null, patients = [], filter = "all", current = null, prediction = null, pending = null, requestId = 0;
+
+  function filtered() {
+    const q = $("search-input").value.trim().toLowerCase();
+    return patients.filter(p =>
+      (filter === "all" || p.diabetes_type === filter) &&
+      [p.name, p.diabetes_type, p.predicted_medicine_name].some(v => (v || "").toLowerCase().includes(q)));
+  }
+
+  function render() {
+    $("patient-count").textContent = patients.length;
+    document.querySelectorAll(".filter-btn").forEach(b => {
+      const on = b.dataset.type === filter;
+      b.className = `filter-btn btn ${on ? "btn-primary" : "btn-plain"}`;
+      b.setAttribute("aria-pressed", on);
+    });
+    const list = $("list"), rows = filtered();
+    if (!rows.length) {
+      list.innerHTML = `<p class="py-10 text-center text-sm text-slate-500">${patients.length ? "No matching patients. Try another search or type." : "No patients yet. Add your first patient."}</p>`;
+      return;
+    }
+    list.innerHTML = "";
+    rows.forEach(p => {
+      const ok = isVerified(p);
+      const row = document.createElement("div");
+      row.className = "flex flex-col xl:flex-row xl:items-center gap-3 px-4 sm:px-5 py-4 hover:bg-mist";
+      row.innerHTML = `
+        <div class="min-w-0 xl:w-1/4">
+          <p class="truncate font-semibold">${escapeHtml(p.name || "Unnamed")}</p>
+          <p class="text-xs text-slate-500">${escapeHtml(p.diabetes_type || "—")}, ${escapeHtml(p.age ?? "—")} yrs</p>
+        </div>
+        <p class="min-w-0 flex-1 text-sm text-slate-600">${escapeHtml(p.predicted_medicine_name || "Not predicted")}</p>
+        <span class="self-start xl:self-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${ok ? "Verified" : "Draft"}</span>
+        <div class="flex flex-wrap gap-2">
+          <a class="btn btn-plain" href="view_patient.html?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || "")}">View</a>
+          <button data-action="predict" class="btn btn-primary">${ok ? "Prediction" : "Predict"}</button>
+          <button data-action="delete" class="btn btn-danger" aria-label="Delete patient" title="Delete patient"><i class="fas fa-trash"></i></button>
+        </div>`;
+      row.querySelector('[data-action="predict"]').addEventListener("click", e => openPrediction(p, e.currentTarget));
+      row.querySelector('[data-action="delete"]').addEventListener("click", () => askPassword("patient", p));
+      list.appendChild(row);
+    });
+  }
+
+  function setPrediction(type, name) {
+    prediction = type && name ? { type, name } : null;
+    $("type-text").textContent = type || "Not available";
+    $("name-text").textContent = name || "Not available";
+    $("verify-btn").disabled = !prediction;
+  }
+
+  // Keeps a value from the model even if it isn't in the built-in list
+  function fill(select, values, selected) {
+    const all = selected && !values.includes(selected) ? [selected, ...values] : values;
+    select.replaceChildren(...all.map(v => new Option(v, v)));
+    select.value = selected || all[0];
+  }
+
+  async function openPrediction(p, btn) {
+    const id = ++requestId;
+    const saved = isVerified(p);
+    let type = p.predicted_medicine_type, name = p.predicted_medicine_name, failure = "";
+
+    if (!saved) {
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Predicting...";
+      try {
+        const body = { diabetes_type: p.diabetes_type || "" };
+        ["age", "diabetes_duration", "blood_sugar_range", "weight", "family_members_with_diabetes"]
+          .forEach(k => body[k] = Number(p[k]) || 0);
+        ["hypertension", "exercise_regularly", "smoking", "alcohol", "complications_heart", "high_cholesterol", "high_triglycerides"]
+          .forEach(k => body[k] = yes(p[k]));
+        const res = await fetch(FLASK_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
+        type = result.medicine_type;
+        name = result.medicine_name;
+        if (!type || !name) throw new Error("The server returned no medicine.");
+      } catch (err) {
+        type = name = null;
+        failure = `Prediction failed: ${err.message}. Try again, or use Edit to choose a medicine.`;
+      }
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+    if (id !== requestId) return; // a newer request replaced this one
+
+    current = p;
+    setPrediction(type, name);
+    $("prediction-patient").textContent = p.name || "Unnamed";
+    show("edit-form", false);
+    show("prediction-error", false);
+    if (failure) message("prediction-error", failure);
+    show("verify-btn", !saved);
+    show("remove-btn", saved);
+    show("prediction-modal");
+    $("close-btn").focus();
+  }
+
+  $("edit-btn").addEventListener("click", () => {
+    const editing = $("edit-form").classList.contains("hidden");
+    show("edit-form", editing);
+    if (!editing) return;
+    const type = prediction?.type || Object.keys(medicineData)[0];
+    fill($("medicine-type"), Object.keys(medicineData), type);
+    fill($("medicine-name"), medicineData[type] || [], prediction?.name);
+    setPrediction(type, $("medicine-name").value);
+    show("verify-btn");
+    show("remove-btn", false);
+  });
+
+  $("medicine-type").addEventListener("change", e => {
+    fill($("medicine-name"), medicineData[e.target.value] || []);
+    setPrediction(e.target.value, $("medicine-name").value);
+  });
+  $("medicine-name").addEventListener("change", e => setPrediction($("medicine-type").value, e.target.value));
+  $("close-btn").addEventListener("click", () => show("prediction-modal", false));
+
+  $("verify-btn").addEventListener("click", async () => {
+    if (!current || !prediction) return;
+    const target = current, btn = $("verify-btn");
+    const changes = { predicted_medicine_type: prediction.type, predicted_medicine_name: prediction.name, prediction_verified: 1 };
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    const { error } = await sb.from("patients").update(changes).eq("id", target.id).eq("doctor_id", auth.doctor.doctor_id);
+    btn.disabled = false;
+    btn.textContent = "Verify and save";
+    if (error) return message("prediction-error", error.message);
+    Object.assign(target, changes);
+    show("prediction-modal", false);
+    render();
+    message("notice", "Prediction verified and saved.");
+  });
+
+  function askPassword(type, patient) {
+    pending = { type, patient };
+    $("password-form").reset();
+    show("password-error", false);
+    $("password-message").textContent = type === "patient"
+      ? `Delete patient ${patient.name || "Unnamed"}? This can't be undone.`
+      : `Delete the saved prediction for ${patient.name || "Unnamed"}?`;
+    show("password-modal");
+    $("password-input").focus();
+  }
+
+  $("remove-btn").addEventListener("click", () => {
+    show("prediction-modal", false);
+    askPassword("prediction", current);
+  });
+  $("password-cancel").addEventListener("click", () => { pending = null; show("password-modal", false); });
+
+  $("password-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const action = pending, password = $("password-input").value;
+    if (!action || !auth) return;
+    show("password-error", false);
+    if (!password) return message("password-error", "Enter your password.");
+
+    const busy = (on) => ["password-submit", "password-cancel"].forEach(id => $(id).disabled = on);
+    busy(true);
+    const { error: authError } = await sb.auth.signInWithPassword({ email: auth.session.user.email, password });
+    if (authError) { busy(false); return message("password-error", "Incorrect password."); }
+
+    const cleared = { predicted_medicine_type: null, predicted_medicine_name: null, prediction_verified: 0 };
+    const table = sb.from("patients");
+    const { error } = await (action.type === "patient" ? table.delete() : table.update(cleared))
+      .eq("id", action.patient.id).eq("doctor_id", auth.doctor.doctor_id);
+    busy(false);
+    if (error) return message("password-error", error.message);
+
+    if (action.type === "patient") patients = patients.filter(p => p.id !== action.patient.id);
+    else Object.assign(action.patient, cleared);
+    pending = null;
+    show("password-modal", false);
+    render();
+    message("notice", action.type === "patient" ? "Patient deleted." : "Prediction deleted.");
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    show("prediction-modal", false);
+    if (!$("password-submit").disabled) { pending = null; show("password-modal", false); }
+  });
+  document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => { filter = b.dataset.type; if (auth) render(); }));
+  $("search-input").addEventListener("input", () => { if (auth) render(); });
+
+  (async () => {
+    const session = await requireAuth();
+    if (!session) return;
+    $("sidebar-doctor-name").textContent = session.doctor.doctor_name;
+    $("sidebar-doctor-user").textContent = `@${session.doctor.username}`;
+
+    const { data, error } = await sb
+      .from("patients")
+      .select("id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified")
+      .eq("doctor_id", session.doctor.doctor_id)
+      .order("id", { ascending: false });
+
+    if (error) {
+      $("list").innerHTML = "";
+      return message("error-box", `Couldn't load patients: ${error.message}`);
+    }
+    auth = session;
+    patients = data || [];
+    render();
+  })();
+</script>
+</body>
+</html>
