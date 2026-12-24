@@ -20,7 +20,7 @@
     html { scroll-behavior: smooth; }
     .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white; }
     .field { @apply mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal focus:border-brand focus:outline-none focus:ring-2 focus:ring-teal-200; }
-    .chip { @apply cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-mist has-[:checked]:border-brand has-[:checked]:bg-teal-50 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500; }
+    .chip { @apply relative cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-mist has-[:checked]:border-brand has-[:checked]:bg-teal-50 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500; }
     .card { @apply scroll-mt-16 space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6; }
   </style>
 </head>
@@ -46,7 +46,7 @@
   </aside>
 
   <main class="mx-auto w-full min-w-0 max-w-5xl flex-1 p-5 sm:p-8">
-    <h1 class="text-2xl font-bold sm:text-3xl">Diabetes history form</h1>
+    <h1 class="text-2xl font-bold sm:text-3xl">Diabetes History Form</h1>
     <p class="mt-1 text-sm text-slate-500">Fields marked * are required.</p>
     <nav id="jump" aria-label="Form sections" class="sticky top-0 z-10 -mx-1 my-3 flex gap-2 overflow-x-auto bg-mist px-1 py-3"></nav>
     <form id="patient-form" class="space-y-5">
@@ -75,35 +75,57 @@
   const EXAM = [["pallor","Pallor"],["cynosis","Cyanosis"],["icterus","Icterus"],["clubbing","Clubbing"],["oedema","Oedema"],["high_cholesterol","High cholesterol"],["high_triglycerides","High triglycerides"],["exercise_regularly","Regular exercise"]];
   const COMP = [["complications_awareness","Awareness"],["complications_eye","Eye"],["complications_heart","Heart"],["complications_kidney","Kidney"],["complications_numbness","Numbness/Pain"],["complications_sexual","Sexual"],["complications_dental","Dental"]];
   const yn = (list) => G(3, ...list.map(([n, l]) => R(n, l, YN)));
-  const texts = (s) => s.split(",").map(x => x.split(":")).map(([n, l]) => I(n, l));
+  const COMP_LABELS = ["Are you aware of long term complications of diabetes?","Eye problems","Heart problems","Kidney problems","Numbness/pain","Sexual problems","Dental problems"];
+  const areas = (list) => list.map(([n, l]) => T(n, l));
+  const exam = EXAM.slice(0, 5);
 
   const SECTIONS = [
     ["General", [
-      G(2, I("name","Name","text","required"), I("age","Age","number",'min="0" required'), R("sex","Sex",["Male","Female"],"required"), R("marital_status","Marital status",["Single","Married"],"required")),
-      T("address","Address"), G(2, I("doctor_name","Doctor name"), I("submission_date","Date","date"))]],
+      G(2, I("name","Name","text","required"), I("age","Age","number",'min="0" required'), R("sex","Sex",["Male","Female"],"required"), R("marital_status","Marital Status",["Single","Married"],"required")),
+      T("address","Address"), I("doctor_name","Doctor Name")]],
     ["Complaints", [
-      T("chief_complaints","Chief complaints","required"), T("associated_complaints","Associated complaints"),
-      G(3, I("diabetes_duration","Duration (years)","number",'step="0.1" min="0" required'), R("diabetes_type","Type",["Type 1","Type 2"],"required"), I("blood_sugar_range","Blood sugar (mg/dL)","number",'min="0" max="600"')),
-      T("family_members_with_diabetes","Family members with diabetes"),
-      G(2, T("high_blood_sugar_feeling","High blood sugar feeling"), I("high_blood_sugar_frequency","Frequency")),
-      G(2, R("hospitalized_diabetes","Hospitalized for diabetes?",YN), R("emergency_department_diabetes","Emergency department visits?",YN))]],
-    ["History", [`<h3 class="font-semibold">Family</h3>`, yn(FAMILY), H("Past"), yn(PAST)]],
-    ["Habits", [
-      G(2, R("social_status","Social status",["Below poverty","Middle class","Rich class"]), R("appetite","Appetite",["Normal","Increased","Diminished"]), R("thirst","Thirst",["Normal","Increased","Decreased"]), R("bowels","Bowels",["Regular","Irregular","Constipation"]), R("micturation","Micturition",["Normal","Increased"]), R("perspiration","Perspiration",["Normal","Profuse"]), R("sleep","Sleep",["Sound sleep","Disturbed sleep","Sleeplessness"]), R("smoking","Smoking",YN), R("alcohol","Alcohol",YN)),
-      G(2, ...texts("desire_cravings:Desire / cravings,aversion_intolerance:Aversion / intolerance,menstrual_functions:Menstrual functions,leucorrhea:Leucorrhea,obstetrical_history:Obstetrical history,male_sexual_functions:Male sexual functions"))]],
-    ["Thermal & mentals", [
-      G(3, ...texts("thermal_food:Food,thermal_fanning:Fanning,thermal_bathing:Bathing,thermal_covering:Covering,thermal_season:Season,thermal_open_air:Open air")),
-      R("thermal_inference","Thermal inference",["Hot patient","Chilly patient","Ambithermal patient"]),
-      G(2, T("emotional_upset","Emotional upset"), T("disposition","Disposition"), T("reaction_to","Reaction to"), T("intellectual","Intellectual"))]],
-    ["Exam & nutrition", [
-      G(3, I("weight","Weight (kg)","number",'step="0.1" min="0"'), I("blood_pressure","Blood pressure"), I("eat_away_frequency","Eat away / week","number",'min="0"'), I("meals_per_day","Meals / day","number",'min="0"'), I("snacks_per_day","Snacks / day","number",'min="0"'), I("weight_change_kg","Weight change (kg)","number",'step="0.1" min="0"')),
-      yn(EXAM), G(2, ...texts("nails:Nails,tongue:Tongue,skin:Skin,lymphadenopathy:Lymphadenopathy")),
-      G(2, R("weight_change","Weight change (3 months)",YN), R("weight_change_type","Gained or lost",["Gained","Lost"]), R("food_preparation","Food preparation",["Fried","Baked","Boiled","Grilled"]), R("portion_size","Portion size",["Small","Average","Large"])),
-      H("Complications"), yn(COMP)]],
+      T("chief_complaints","Chief Complaints","required"), T("associated_complaints","Associated Complaints")]],
+    ["Diabetes history", [
+      I("diabetes_duration","How long have you had diabetes? (Years)","number",'step="0.1" min="0" required'),
+      R("diabetes_type","What type?",["Type 1","Type 2"],"required"),
+      T("family_members_with_diabetes","List any family members with diabetes"),
+      I("blood_sugar_range","What is your daily blood sugar normal range? (mg/dL)","number",'min="0" max="500"'),
+      T("high_blood_sugar_feeling","If you ever had high blood sugar: How did you feel?"),
+      I("high_blood_sugar_frequency","How often has this occurred?"),
+      R("hospitalized_diabetes","Have you ever been hospitalized with diabetes?",YN),
+      R("emergency_department_diabetes","Have you been in emergency department because of your diabetes?",YN)]],
+    ["Family & past", [`<h3 class="font-semibold">Family History of Diabetes</h3>`, yn(FAMILY), H("Past History"), yn(PAST)]],
+    ["Personal & habits", [
+      G(2, R("social_status","Social Status",["Below poverty","Middle class","Rich class"]), R("appetite","Appetite",["Normal","Increased","Diminished"]), R("thirst","Thirst",["Normal","Increased","Decreased"]), R("bowels","Bowels",["Regular","Irregular","Constipation"]), R("micturation","Micturation",["Normal","Increased"]), R("perspiration","Perspiration",["Normal","Profuse"]), R("sleep","Sleep",["Sound sleep","Disturbed sleep","Sleeplessness"])),
+      G(2, ...areas([["desire_cravings","Desire / Cravings"],["aversion_intolerance","Aversion / Intolerance"],["menstrual_functions","Menstrual Functions"],["leucorrhea","Leucorrhea"],["obstetrical_history","Obstetrical History"],["male_sexual_functions","Male sexual functions"]])),
+      H("Habits"), G(2, R("smoking","Do you Smoke?",YN), R("alcohol","Do you drink Alcohol?",YN))]],
+    ["Thermal", [
+      G(2, ...areas([["thermal_food","Food"],["thermal_fanning","Fanning"],["thermal_bathing","Bathing"],["thermal_covering","Covering"],["thermal_season","Season"],["thermal_open_air","Open air"]])),
+      R("thermal_inference","Inference",["Hot patient","Chilly patient","Ambithermal patient"])]],
+    ["Mentals", [
+      T("emotional_upset","History of emotional upset (Anger/Bad news/Disappointment/Fright/Grief/Tension/Worries)"),
+      T("disposition","Disposition to (Weep/Laugh/Suicide/Constructive/Destructive/Religious/Fastidious)"),
+      T("reaction_to","Reaction to (Company/Solitude/Consolation/Exertion/Music)"),
+      T("intellectual","Intellectual (Perception/Memory/Thinking)")]],
+    ["Examination", [
+      G(2, I("weight","Weight (Kg)","number",'step="0.1" min="0"'), I("blood_pressure","B.P")),
+      yn(exam), G(2, ...areas([["nails","Nails"],["tongue","Tongue"],["skin","Skin"],["lymphadenopathy","Lymphadenopathy"]]))]],
+    ["Nutrition & exercise", [
+      R("weight_change","Has your weight changed in last 3 months?",YN),
+      `<div id="wc-extra" class="hidden">${G(2, R("weight_change_type","Gained or lost",["Gained","Lost"]), I("weight_change_kg","Kg","number",'step="0.1" min="0"'))}</div>`,
+      `<p class="font-semibold">How many times do you eat per day?</p>`,
+      G(2, I("meals_per_day","Meals","number",'min="0"'), I("snacks_per_day","Snacks","number",'min="0"')),
+      I("eat_away_frequency","How often per week do you eat away from home?","number",'min="0"'),
+      R("food_preparation","How is your food prepared?",["Fried","Baked","Boiled","Grilled"]),
+      R("portion_size","How would you describe your portions?",["Small","Average","Large"]),
+      G(2, R("high_cholesterol","High Cholesterol",YN), R("high_triglycerides","High Triglycerides",YN)),
+      H("Exercise"), R("exercise_regularly","Do you exercise regularly?",YN)]],
+    ["Complications", [G(2, ...COMP.map(([n], i) => R(n, COMP_LABELS[i], YN)))]],
     ["Remedy", [
-      T("laboratory_investigation","Laboratory investigation"),
-      T("totality_of_symptoms","Totality of symptoms (filled automatically)","readonly",6),
-      T("remedy_choice","Choice of remedy with justifications","",3)]]
+      T("laboratory_investigation","Laboratory Investigation (If Any)"),
+      T("totality_of_symptoms","Totality of Symptoms","readonly",10),
+      T("remedy_choice","Choice of Remedy with Justifications","",3),
+      I("submission_date","Date","date")]]
   ];
 
   $("sections").innerHTML = SECTIONS.map(([t, body], i) => `<section id="s${i}" class="card"><h2 class="text-lg font-bold">${t}</h2>${body.join("")}</section>`).join("");
@@ -113,25 +135,41 @@
   const field = (n) => form.elements[n];
   const val = (n) => field(n).value;
 
-  form.addEventListener("input", () => {
-    const yes = (list) => list.filter(([n]) => val(n) === "Yes").map(([, l]) => `${l}: Yes`).join(", ");
-    const pick = (n, label, allowed) => allowed.includes(val(n)) && `${label}: ${val(n)}`;
-    const personal = [
-      val("social_status") && `Social: ${val("social_status")}`,
-      pick("appetite","Appetite",["Increased","Diminished"]),
-      pick("thirst","Thirst",["Increased","Decreased"]),
-      pick("bowels","Bowels",["Irregular","Constipation"]),
-      pick("micturation","Micturation",["Increased"]),
-      pick("perspiration","Perspiration",["Profuse"]),
-      val("sleep") && `Sleep: ${val("sleep")}`
-    ].filter(Boolean).join(", ");
+  const join = (pairs) => pairs.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(", ");
+  const only = (n, allowed) => allowed.includes(val(n)) ? val(n) : "";
+  const yesList = (list) => join(list.map(([n, l]) => [l, only(n, ["Yes"])]));
+  const personalValues = () => ({
+    social_status: val("social_status"),
+    appetite: only("appetite", ["Increased","Diminished"]),
+    thirst: only("thirst", ["Increased","Decreased"]),
+    bowels: only("bowels", ["Irregular","Constipation"]),
+    micturation: only("micturation", ["Increased"]),
+    perspiration: only("perspiration", ["Profuse"]),
+    sleep: val("sleep")
+  });
+
+  function updateTotality() {
+    const p = personalValues();
+    const wcType = val("weight_change_type"), wcKg = val("weight_change_kg");
     field("totality_of_symptoms").value = [
       ["Chief Complaints", val("chief_complaints")],
       ["Diabetes Duration", val("diabetes_duration") && `${val("diabetes_duration")} years`],
-      ["Family History", yes(FAMILY)], ["Past History", yes(PAST)],
-      ["Personal", personal], ["Complications", yes(COMP)]
+      ["Family History", yesList(FAMILY)],
+      ["Past History", yesList(PAST)],
+      ["Personal History", join([["Social Status",p.social_status],["Appetite",p.appetite],["Thirst",p.thirst],["Bowels",p.bowels],["Micturation",p.micturation],["Perspiration",p.perspiration],["Sleep",p.sleep]])],
+      ["Habits", yesList([["smoking","Smoking"],["alcohol","Alcohol"]])],
+      ["Thermal Inference", val("thermal_inference")],
+      ["Mental", join([["Emotional Upset",val("emotional_upset")],["Disposition",val("disposition")],["Reaction To",val("reaction_to")],["Intellectual",val("intellectual")]])],
+      ["Weight Change", val("weight_change") === "Yes" && wcType && wcKg ? `${wcType} ${wcKg} kg` : ""],
+      ["Complications", yesList(COMP)]
     ].filter(([, v]) => v).map(([k, v], i) => `${i + 1}. ${k}: ${v}`).join("\n");
-  });
+  }
+
+  const toggleWeightChange = () => $("wc-extra").classList.toggle("hidden", val("weight_change") !== "Yes");
+  form.addEventListener("input", updateTotality);
+  form.addEventListener("change", () => { toggleWeightChange(); updateTotality(); });
+
+  const REQUIRED = ["name","age","sex","marital_status","diabetes_duration","chief_complaints","diabetes_type"];
 
   let currentDoctor = null;
   (async () => {
@@ -152,6 +190,13 @@
     const btn = $("save-btn"), ok = $("success-box"), bad = $("error-box");
     ok.classList.add("hidden");
     bad.classList.add("hidden");
+    const missing = REQUIRED.find((n) => !val(n).trim());
+    if (missing) {
+      bad.textContent = `Required field '${missing}' is missing or empty.`;
+      bad.classList.remove("hidden");
+      return;
+    }
+    updateTotality();
     btn.disabled = true;
     btn.textContent = "Saving...";
 
@@ -167,10 +212,21 @@
     });
     payload.doctor_name = str("doctor_name") || currentDoctor.doctor_name;
     payload.submission_date = str("submission_date") || null;
+    const key = (n) => n.replace(/^complications_|_history$/, "");
+    const byName = (names, fn) => Object.fromEntries(names.map((n) => [key(n), fn(n)]));
     payload.totality_of_symptoms = {
       summary: str("totality_of_symptoms"),
       chief_complaints: str("chief_complaints"),
-      diabetes_duration: str("diabetes_duration")
+      diabetes_duration: str("diabetes_duration"),
+      family_history: byName(FAMILY.map(([n]) => n), (n) => only(n, ["Yes"])),
+      past_history: byName(PAST.map(([n]) => n), (n) => only(n, ["Yes"])),
+      personal_history: personalValues(),
+      habits: byName(["smoking","alcohol"], (n) => only(n, ["Yes"])),
+      thermal_inference: str("thermal_inference"),
+      mental: byName(["emotional_upset","disposition","reaction_to","intellectual"], str),
+      weight_change: str("weight_change") === "Yes"
+        ? { status: "Yes", type: str("weight_change_type"), kg: str("weight_change_kg") } : [],
+      complications: byName(COMP.map(([n]) => n), str)
     };
 
     const { error } = await sb.from("patients").insert(payload);
@@ -185,6 +241,7 @@
     ok.textContent = "Patient saved.";
     ok.classList.remove("hidden");
     form.reset();
+    toggleWeightChange();
     field("doctor_name").value = currentDoctor.doctor_name;
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
