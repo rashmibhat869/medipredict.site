@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Doctor Login</title>
+  <link rel="icon" type="image/x-icon" href="medipredict.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style>
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: #eef2f7;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(79, 70, 229, 0.12), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(14, 165, 233, 0.12), transparent 38%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-slate-800">
+  <div class="w-full max-w-md">
+    <div class="bg-white/95 backdrop-blur border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/5 p-7 sm:p-9">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="h-14 w-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-3 shadow-sm overflow-hidden">
+          <img src="medipredict.png" alt="MediPredict" class="h-9 w-9 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical text-2xl text-indigo-600 hidden"></i>
+        </div>
+        <span class="text-[11px] font-semibold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full mb-2">
+          Clinical Portal
+        </span>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Doctor Login</h1>
+        <p class="text-sm text-slate-500 mt-1">Sign in with your Supabase doctor account</p>
+      </div>
+
+      <!-- Error Alert -->
+      <div id="error-box" role="alert" class="hidden mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2.5">
+        <i class="fas fa-circle-exclamation mt-0.5 shrink-0"></i>
+        <span id="error-text"></span>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-5" novalidate>
+        <div>
+          <label for="email" class="block text-sm font-medium text-slate-700 mb-1.5">Email Address</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <i class="fas fa-envelope text-sm"></i>
+            </span>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              autocomplete="email"
+              placeholder="doctor@clinic.com"
+              class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-600 transition"
+            />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+          </div>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <i class="fas fa-lock text-sm"></i>
+            </span>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="w-full pl-10 pr-11 py-2.5 text-sm bg-slate-50/70 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-600 transition"
+            />
+            <button
+              type="button"
+              id="toggle-password"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition"
+            >
+              <i id="eye-icon" class="fas fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          id="submit-btn"
+          class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] shadow-md shadow-indigo-600/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+        >
+          <i id="btn-spinner" class="fas fa-circle-notch fa-spin hidden"></i>
+          <span id="btn-label">Sign In</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-400">
+        Protected by Supabase Auth &amp; Row Level Security
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("login-form");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const toggleBtn = document.getElementById("toggle-password");
+    const eyeIcon = document.getElementById("eye-icon");
+    const errorBox = document.getElementById("error-box");
+    const errorText = document.getElementById("error-text");
+    const submitBtn = document.getElementById("submit-btn");
+    const spinner = document.getElementById("btn-spinner");
+    const btnLabel = document.getElementById("btn-label");
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function hideError() {
+      errorText.textContent = "";
+      errorBox.classList.add("hidden");
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      spinner.classList.toggle("hidden", !isLoading);
+      btnLabel.textContent = isLoading ? "Signing In..." : "Sign In";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const hidden = passwordInput.type === "password";
+      passwordInput.type = hidden ? "text" : "password";
+      eyeIcon.classList.toggle("fa-eye", !hidden);
+      eyeIcon.classList.toggle("fa-eye-slash", hidden);
+    });
+
+    (async () => {
+      const auth = await getCurrentDoctor();
+      if (auth) {
+        window.location.replace("dashboard.html");
+      }
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!email || !password) {
+        showError("Please enter both email and password.");
+        return;
+      }
+
+      setLoading(true);
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error || !data.user) {
+        showError("Invalid email or password.");
+        setLoading(false);
+        return;
+      }
+
+      const { data: doctor, error: docError } = await sb
+        .from("doctors")
+        .select("doctor_id")
+        .eq("auth_user_id", data.user.id)
+        .single();
+
+      if (docError || !doctor) {
+        await sb.auth.signOut();
+        showError("Your account is authenticated, but no doctor profile is linked.");
+        setLoading(false);
+        return;
+      }
+
+      window.location.replace("dashboard.html");
+    });
+  </script>
+</body>
+</html>
