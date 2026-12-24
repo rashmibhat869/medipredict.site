@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Dashboard</title>
+  <link rel="icon" type="image/x-icon" href="medipredict.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body class="min-h-screen bg-[#030712] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <aside class="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-zinc-800/80 bg-[#0b0d12] flex flex-col justify-between p-4">
+      <div>
+        <div class="flex items-center justify-between md:justify-start gap-2.5 px-2 py-1.5 mb-4 md:mb-6">
+          <div class="flex items-center gap-2.5">
+            <div class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
+              <img src="medipredict.png" alt="MediPredict" class="h-5 w-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <i class="fas fa-wave-square text-emerald-400 text-xs hidden"></i>
+            </div>
+            <span class="text-sm font-semibold tracking-tight text-zinc-100">MediPredict</span>
+          </div>
+          <button onclick="logout()" class="md:hidden text-xs text-red-400 hover:text-red-300 px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-[#121212]">
+            Logout
+          </button>
+        </div>
+
+        <nav class="flex md:flex-col gap-1 overflow-x-auto pb-1 md:pb-0">
+          <a href="dashboard.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-emerald-400 border border-zinc-800 whitespace-nowrap">
+            <i class="fas fa-home w-4 text-center"></i>
+            <span>Home</span>
+          </a>
+          <a href="add_patient.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-plus w-4 text-center"></i>
+            <span>Add Patient</span>
+          </a>
+          <a href="dataset.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-database w-4 text-center"></i>
+            <span>Dataset</span>
+          </a>
+          <a href="admins.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60 transition whitespace-nowrap">
+            <i class="fas fa-user-md w-4 text-center"></i>
+            <span>Admins</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden md:block pt-4 border-t border-zinc-800/80">
+        <div class="px-3 mb-3">
+          <p id="sidebar-doctor-name" class="text-xs font-medium text-zinc-200 truncate">Loading...</p>
+          <p id="sidebar-doctor-user" class="text-[11px] text-zinc-500 truncate">@doctor</p>
+        </div>
+        <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition">
+          <i class="fas fa-sign-out-alt w-4 text-center"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-6 md:p-10 max-w-5xl w-full">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-800/80">
+        <div>
+          <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Workspace</p>
+          <h1 id="welcome-text" class="text-2xl font-semibold tracking-tight text-zinc-100">Hello, Doctor</h1>
+        </div>
+        <a href="add_patient.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 transition w-fit">
+          <i class="fas fa-plus text-xs"></i>
+          <span>Add Patient</span>
+        </a>
+      </div>
+
+      <div id="error-box" class="hidden mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5">
+          <p class="text-xs text-zinc-500 mb-2">Your Patients</p>
+          <p id="stat-patients" class="text-2xl font-semibold text-zinc-100">—</p>
+        </div>
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5">
+          <p class="text-xs text-zinc-500 mb-2">Clinic Doctors</p>
+          <p id="stat-doctors" class="text-2xl font-semibold text-zinc-100">—</p>
+        </div>
+        <div class="bg-[#121212] border border-zinc-800 rounded-xl p-5">
+          <p class="text-xs text-zinc-500 mb-2">Latest Entry</p>
+          <p id="stat-latest" class="text-sm font-medium text-zinc-300 mt-1.5">—</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+        <a href="add_patient.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-5 transition">
+          <div class="flex items-center justify-between mb-3">
+            <i class="fas fa-file-medical text-emerald-400"></i>
+            <i class="fas fa-arrow-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+          </div>
+          <h2 class="text-sm font-semibold text-zinc-100">New Case History</h2>
+          <p class="text-xs text-zinc-400 mt-1">Record diabetes complaints, physical exam, and remedy notes.</p>
+        </a>
+
+        <a href="dataset.html" class="group bg-[#121212] border border-zinc-800 hover:border-emerald-500/50 rounded-xl p-5 transition">
+          <div class="flex items-center justify-between mb-3">
+            <i class="fas fa-table text-emerald-400"></i>
+            <i class="fas fa-arrow-right text-xs text-zinc-600 group-hover:text-emerald-400 transition"></i>
+          </div>
+          <h2 class="text-sm font-semibold text-zinc-100">Patient Dataset</h2>
+          <p class="text-xs text-zinc-400 mt-1">Inspect all saved records and export the dataset as CSV.</p>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (async () => {
+      const auth = await requireAuth();
+      if (!auth) return;
+
+      document.getElementById("welcome-text").textContent = `Hello, ${auth.doctor.doctor_name}`;
+      document.getElementById("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
+      document.getElementById("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+
+      const [patientsRes, doctorsRes, latestRes] = await Promise.all([
+        sb.from("patients").select("id", { count: "exact", head: true }).eq("doctor_id", auth.doctor.doctor_id),
+        sb.from("doctors").select("doctor_id", { count: "exact", head: true }),
+        sb.from("patients").select("name, submission_date").eq("doctor_id", auth.doctor.doctor_id).order("id", { ascending: false }).limit(1)
+      ]);
+
+      const errorBox = document.getElementById("error-box");
+      if (patientsRes.error || doctorsRes.error) {
+        errorBox.textContent = (patientsRes.error || doctorsRes.error).message;
+        errorBox.classList.remove("hidden");
+      }
+
+      document.getElementById("stat-patients").textContent = patientsRes.count ?? 0;
+      document.getElementById("stat-doctors").textContent = doctorsRes.count ?? 0;
+
+      const latest = latestRes.data && latestRes.data[0];
+      document.getElementById("stat-latest").textContent = latest
+        ? `${latest.name}${latest.submission_date ? ` (${latest.submission_date})` : ""}`
+        : "No records yet";
+    })();
+  </script>
+</body>
+</html>
