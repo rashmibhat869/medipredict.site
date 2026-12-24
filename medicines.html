@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPredict — Medicines</title>
+  <link rel="icon" href="medipredict.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
+    } } };
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style type="text/tailwindcss">
+    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
+    .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed; }
+    :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+  </style>
+</head>
+<body class="min-h-screen bg-mist font-sans text-ink antialiased">
+<div class="min-h-screen lg:flex">
+
+  <aside class="bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
+    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+          <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical text-brand hidden"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block font-bold leading-tight">MediPredict</span>
+          <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
+        </div>
+      </div>
+      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+    </div>
+    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home w-4"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends w-4"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
+      <a href="medicines.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-mortar-pestle w-4"></i>Medicines</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    </nav>
+    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
+      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
+      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
+    <header>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Medicine reference</h1>
+      <p class="mt-1 text-sm text-slate-500">Homoeopathic medicines for diabetes mellitus, with their indications</p>
+    </header>
+    <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Materia medica reference only. These remedies are not proven to control blood sugar. Do not stop or reduce insulin or other prescribed diabetes medicine; keep monitoring glucose.</p>
+
+    <div class="space-y-3">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="search" type="search" aria-label="Search medicines or symptoms" placeholder="Search medicine or symptom, e.g. thirst" class="flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+        <select id="thermal" aria-label="Thermal type" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
+          <option value="">Any thermal type</option><option value="Hot">Hot patient</option><option value="Chilly">Chilly patient</option>
+        </select>
+      </div>
+      <div id="chips" class="flex flex-wrap gap-2"></div>
+      <p id="count" class="text-xs text-slate-500" aria-live="polite"></p>
+    </div>
+    <div id="groups" class="space-y-8"></div>
+  </main>
+</div>
+
+<script>
+  const MEDICINES = [{"name": "Syzygium Jambolanum", "points": ["A most useful remedy in diabetes mellitus. No other remedy causes in so marked degree the diminution and disappearance of sugar in the urine.", "Emaciation & Weakness. Imperfect assimilation that leads to emaciation.", "Prickly heat in upper part of body.", "Small red pimples itch violently.", "Excessive thirst & Urination.", "Very large amount of urine, specific gravity high. Urine in every two hours.", "Old ulcers of skin. Diabetic ulceration."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Phosphoric acid", "points": ["Phosphoric acid is found in young people who grow rapidly, overtaxed, mentally or physically.", "Debility is very marked in this remedy, nervous exhaustion. Mental debility first; later physical.", "Urine frequent, profuse, watery, milky.", "Polyuria with dry mouth and throat.", "Diabetes with a history of sexual excesses and severe emotional or mental strain.", "Micturition, preceded by anxiety and followed by burning.", "Paralytic weakness and formication along spine."], "kingdom": "Mineral", "category": "Mineral", "thermal": ""}, {"name": "Arsenicum album", "points": ["Chilly patient.", "Rapid disproportionate prostration.", "Burning pains better by heat (except headache) cadaveric odour of discharges and body.", "Anxiety, anguish, fears for death and restlessness.", "After urinating, feeling of weakness in abdomen.", "Polyuria with bulimia.", "Great thirst drinks much but little at a time.", "Burning all over the body due to acute or chronic pathology of nerves and blood vessels which becomes better from warm application.", "Paleness of skin.", "Disposition to gangrene and skin affections.", "Gangrenous inflammation with black.", "Pus thin, ichorous Fetid smell, ichorous suppuration, ready bleeding, putridity, and bluish or greenish colour of the ulcers."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Chilly"}, {"name": "Sulphur", "points": ["Hot patient kicks off the cloth at night.", "Dirty, filthy, does not want to be washed.", "Lean, thin, stoop shouldered.", "Child who walks and sit stooping.", "Red orifices.", "Desires sweets, sugar, and meat.", "Frequent micturition, especially at night.", "Mucus and pus in urine;", "Parts sore over which it passes.", "Excoriation, troublesome itching and burning sensation in genitals; with papular eruption around them.", "Burning in the vagina."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Hot"}, {"name": "Natrum sulphuricum", "points": ["Hot patient.", "Extreme desire for fat.", "Aggravation in damp, cold weather.", "Tendency for early morning diarrhea.", "Irritable in morning, dislike to speak or to be spoken to.", "Loaded with bile.", "Excessive secretion."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Hot"}, {"name": "Phosphorus", "points": ["Tall, fast growing child with tendency to stoop.", "Hemorrhagic tendency.", "Chilly patient craving for salt, cold foods and drinks.", "Oversensitive to external impressions.", "Glycosuria; urine pale, watery or turbid, whitish like curdled milk.", "Albuminuria with brick dust sediment etc.", "Numbness and paralysis of lower limbs.", "Polyuria; Urine with white, serous, sandy and red, or else yellow sediment. Turbid urine, with sediment like brick-dust."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Chilly"}, {"name": "Lachesis mutus", "points": ["Hot patient.", "Thin and emaciated.", "Haemorrhagic diathesis.", "Great sensitiveness to touch.", "Hot flushes and perspiration.", "Desires oysters, alcohol, farinaceous food, all complaints worse after sleep.", "Loquacious, jumps from one idea to another, jealous, suspicious, indolent.", "Hot perspiration.", "Boils, carbuncles, ulcers, with bluish, purple surroundings."], "kingdom": "Animal", "category": "Animal", "thermal": "Hot"}, {"name": "Lycopodium clavatum", "points": ["Hot patient, intellectually keen but physically weak.", "Upper part of body emaciated, lower part semi- dropsical.", "Complexion pale, dirty, sallow with deep furrows.", "Looks old.", "Recurrent respiratory and gastro-intestinal affections.", "Tendency for flatulent dyspepsia.", "Worse from 4- 8 pm.", "Right sided complaints or symptoms shifts from right to left.", "Desire for warm foods and drink, sweet.", "Dominating, cranky, lack of self-confidence, precocious.", "Constant hunger and thirst worse at night.", "Numbness, drawing and tearing in limbs especially at night.", "Polyuria at night. Urine milky, turbid. Burning in general and urine in particular.", "No erectile power, impotence, diminished sexual power and desire (impotency).", "Great emaciation.", "Mental and bodily exhaustion.", "Urgent want to urinate, with too frequent emission, with discharge of large quantities of pale urine.", "Dark urine with diminished discharge."], "kingdom": "Plant", "category": "Plant", "thermal": "Hot"}, {"name": "Kali carbonicum", "points": ["Chilly patient.", "Puffiness, weakness, backache and profuse perspiration.", "Aggravation in the morning 2-4 am.", "Excessive flatulence.", "Distended stomach as if it would burst.", "Tearing pain in limbs with swelling. Limbs sensitive to pressure.", "Great drowsiness during day and early in evening. Falls asleep while eating.", "Obliged to rise several times at night to urinate.", "Pressure on bladder long before urine comes. Involuntary urination when coughing, sneezing."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Chilly"}, {"name": "Natrum muriaticum", "points": ["Hot patient.", "Poorly nourished, great emaciation (marked on neck); losing flesh while living well.", "Craving for salt; aversion to bread and fatty things.", "Constipated.", "Increased thirst.", "Mapped tongue with red insular patches.", "Melancholic, sad, plays alone, irritable, cross, cries when spoken to.", "Awkward, hasty, drops things from nervous weakness.", "Disposition to weep without cause, consolation aggravates.", "Pain just after urinating. Increased, involuntary when walking, coughing, etc.", "Frequent and urgent want to urinate, day and night, sometimes every hour, with copious emission.", "Bulimia, without appetite, with fulness and satiety, however little may have been eaten.", "Great drowsiness during day, with frequent yawning.", "Numbness of one side of parts lain on, with paralysis; fingers, parts seem short."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Hot"}, {"name": "Secale cornutum", "points": ["Contraction of the muscles of blood vessels and uterus.", "Decomposition of blood with thin, fetid, watery, black, oozing continuously.", "Worse: Warmth, loss of fluids, covers, touch.", "Better: Cold bathing, uncovering, fanning, rocking, forcible stretching.", "Paralysis of bladder.", "Retention, with unsuccessful urging.", "Discharge of black blood from bladder. Enuresis in old people.", "Diabetes accompanied by hypertension.", "Rapid emaciation; of paralyzed part, with much appetite and excessive thirst."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Sepia officinalis", "points": ["Chilly patient.", "Tall, thin built with yellow saddle across upper part of cheeks and nose, big belly; dry flabby skin.", "Predisposed to take cold at change of weather.", "Desire for sour food which aggravates Cheerful, active when well but indifferent and quarrelsome when sick self absorbed, sad, weeping and indolent.", "Red, adhesive, sand in urine.", "Involuntary urination, during first sleep.", "Chronic cystitis, slow micturition, with bearing-down sensation above pubis."], "kingdom": "Animal", "category": "Animal", "thermal": "Chilly"}, {"name": "Opium", "points": ["Affections of nerves, mind, senses producing insensibility of nerves, painlessness, drowsy, stupor, torpidity and general sluggishness.", "Excretions except of skin are suppressed.", "Loss of power, self. Stupid sleep accompanies all complaints.", "Depression.", "Urine slow to start, feeble stream.", "Retained or involuntary, after fright.", "Loss of power or sensibility of bladder."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Argentum metallicum", "points": ["Affections of the joints, bones, condyles, cartilages and ligaments.", "Secretions of mucous membranes are thick, Gray or tenacious, or like boiled starch.", "Pains gradually increase, become violent then suddenly cease < by touch.", "Lack of control over mind and body.", "Worse: Using voice, mental strain, cold damp weather, touch, pressure.", "Better: Motion, wrapping up.", "Diuresis. Urine profuse, turbid, sweet odour.", "Legs weak and trembling, worse descending stairs.", "Frequent urination.", "Polyuria."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Lacticum acidum", "points": ["Pain, swelling, and stiffness and tenderness of joints < by motion, and flying pains about limbs.", "Weakness as if from exercise, with rheumatic pains in the bones.", "Aversion to exercise.", "Restless all night. Does not sleep well.", "Frequent passing of large quantities of saccharine urine.", "Hot acrid eructation, < smoking.", "Rheumatic pains in joints, knees, < by motion."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Rhus aromatica", "points": ["Severe pain at beginning or before urination.", "Diabetes, large quantities of urine of low specific gravity.", "Renal and urinary affections, especially diabetes.", "Haematuria and cystitis come within the range of this remedy."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Uranium nitricum", "points": ["Excessive thirst, nausea, vomiting, excessive appetite.", "Great emaciation, debility and tendency to ascites and general dropsy.", "Is known to produce nephritis, diabetes, degeneration of the liver, high blood pressure and dropsy.", "Diuresis.", "Incontinence of urine.", "Emaciation and tympanites.", "Burning in urethra, with very acid urine.", "Unable to retain urine without pain.", "Enuresis Complete impotency, with nocturnal emissions.", "Organs cold, relaxed sweaty."], "kingdom": "Plant", "category": "Metals", "thermal": ""}, {"name": "Helonias dioica", "points": ["Sensation of weakness, dragging and weight in the sacrum and pelvis, with great languor and prostration.", "Languor, unusually tired, yet knows no reason.", "Over-sensitiveness to air, < from uncovering; > in warm air.", "Dropsy from albuminuria, general debility.", "Involuntary discharge of urine after the bladder seemed to be empty.", "Urine phosphatic; profuse and clear, saccharine."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Manganum aceticum", "points": ["Special affinity for inner ear, larynx, trachea, periosteum, joints, ankles, and lower limbs.", "The bones are very sensitive; red spots on skin, which are elevated, owing to the affections of the bones.", "Excitement, low spirits, flushing, whistling through ears, fullness of head with tightness around it, dim vision, swelling of hands and feet and a stinging as if frost-bitten.", "The skin does not heal easily; every injury tends to ulceration.", "Excoriation and fissures in bend of the joints.", "Voluptuous itching; > by scratching.", "Diabetes accompanied by psoriasis."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Chionanthus virginica", "points": ["Weak feeling, < standing or walking about, > sitting or lying down.", "Exceedingly nervous, cannot lie still.", "Frequent urination.", "Bile and sugar in urine.", "Urine very dark."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Aurum Metallicum", "points": ["Erratic ebullitions, venous congestion, orgasm as if blood boiling in all the veins.", "Pains wander, impelling motion, and finally attack the heart.", "Acute mental depression, hopelessness, and loss of love of life.", "Worse: Emotions, mental exertion, night, cloudy weather.", "Better: Cool open air, cold bathing, becoming warm, walking.", "Weary, but cannot rest or sleep.", "Painful retention of urine, with urgent inclination to make water, and pressure on the bladder.", "Turbid, like buttermilk, with thick sediment.", "Painful retention."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Plumbum Metallicum", "points": ["Lead paralysis is chiefly of extensors, forearm or upper limb, from centre to periphery with partial anaesthesia or excessive hyperaesthesia, preceded by pain.", "Symptoms appear slowly, insidiously, progressively, often with violent side effects of very changeable and incoherent character.", "Impulse to stretch with abdominal distress.", "Frequent, ineffectual tenesmus.", "Albuminous; low specific gravity.", "Chronic interstitial nephritis, with great pain in abdomen.", "Urine scanty.", "Tenesmus of bladder. Emission drop by drop."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Phaseolus nanus", "points": ["Heart symptoms quite pronounced.", "Diabetic urine."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Curare Muscular", "points": ["Paralysis without impairing sensation and consciousness.", "Reflex action diminished.", "Debility of the aged and from loss of fluids.", "Diabetes mellitus.", "Glycosuria with motor paralysis."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Serum anguillae", "points": ["The serum of the eel has a toxic action on the blood, rapidly destroying its globules Secondarily, the liver and the heart are affected, and the alterations observed are those usually present in infectious diseases.", "The presence of albumin and renal elements in the urine.", "Haemoglobinuria, prolonged anuria."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Terebinthinum", "points": ["Selective affinity for bleeding mucous surfaces.", "Tongue: smooth, glossy, red, as if deprived of papillae, or as if glazed.", "Tympanites and urinary symptoms very marked. Inflammation of kidneys.", "Strangury, with bloody urine.", "Intense burning in uterine region.", "Haematuria: blood thoroughly mixed with the urine; sediment, like coffee-grounds; cloudy, smoky, albuminous; profuse, dark or black.", "Scanty, suppressed, odour of violets, painless."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Urea Pura", "points": ["General uneasiness; felt ill, poisoned.", "Albuminuria, diabetes; uraemia.", "Urine thin and of low specific gravity.", "Renal dropsy, with symptoms of general intoxication."], "kingdom": "", "category": "Not stated", "thermal": ""}, {"name": "Crotalus Horridus", "points": ["General disorganization of the blood haemorrhages and jaundice. Blood decomposition, haemorrhages (dark fluid that forms no clots), tendency to carbuncles.", "Dark, bloody urine. Casts.", "Inflamed kidney. Albuminous, dark, scanty.", "Black, thin, offensive, like coffeegrounds.", "Intestinal haemorrhage; blood dark, fluid, non-coagulable.", "Unable to retain anything; violent vomiting of food; bilious vomiting, vomiting of blood."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Conium Maculatum", "points": ["Chilly patient perspires during sleep.", "Desires salt; glandular affection; emotionally closed, flat or hard people,", "Mental dullness or confusion; debility of mind and body; generally, aggravation from suppression of sexual desire; the complaints of conium originates slowly and progressively.", "Muscular weakness, especially of lower extremities. Heavy, weary, paralyzed; trembling; hands unsteady; fingers and toes numb.", "Much difficulty in voiding. It flows and stops again.", "Interrupted discharge.", "Dribbling in old men."], "kingdom": "Plant", "category": "Plant", "thermal": "Chilly"}, {"name": "Anthracinum", "points": ["Terrible burning.", "Induration of cellular tissue, abscess, bubo, and all inflammation of connective tissue in which there exists a purulent focus.", "Haemorrhages, black, thick, tar-like, rapidly decomposing, from any orifice.", "Carbuncle; with horrible burning pains.", "Ulceration, sloughing and intolerable burning.", "Erysipelas."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Aceticum acidum", "points": ["Profound anæmia, with some dropsical symptoms, great debility, frequent fainting, dyspnœa, weak heart, vomiting, profuse urination and sweat.", "Wasting and debility.", "Large quantities of pale urine. Diabetes, with great thirst and debility.", "Emaciation. edema of feet and legs."], "kingdom": "Mineral", "category": "Mineral", "thermal": ""}, {"name": "Calcarea arsenicosa", "points": ["Fleshy women at climacteric, slightest emotion causing palpitation.", "Affections of spleen and mesenteric glands.", "Haemoglobin and red corpuscles are low.", "Anger, anxiety. Desire for company.", "Kidney region sensitive to pressure.", "Albuminuria passes urine every hour."], "kingdom": "Mineral", "category": "Mineral", "thermal": ""}, {"name": "Viscum album", "points": ["Lowered blood pressure.", "Dilated blood vessels but does not act on the centres in the medulla.", "Hypertrophy with valvular insufficiency; pulse small and weak; unable to rest in a reclining position.", "Albuminuria ."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Crataegus oxyacantha", "points": ["Cardiac symptoms with Diabetes.", "Cross, irritable patients with cardiac symptoms.", "Produces giddiness, lowered pulse, and air hunger.", "Apprehensive, despondent. Very nervous and irritable with pain in back of head and neck.", "Excessive perspiration.", "Insomnia of aortic patients.", "Worse, in warm room. Better, fresh air, quiet and rest.", "Heart- Cardiac dropsy. Extreme dyspnoea on least exertion, without much increase of pulse.", "Pain in region of heart and under left clavicle. Heart dilated; first sound weak. Pulse accelerated, irregular, feeble, intermittent.", "All aggravated by exertion or excitement.", "Sustains heart in infectious diseases."], "kingdom": "Plant", "category": "Plant", "thermal": ""}];
+  const GROUPS = [
+    ["Plant", "Plant-based", "fa-leaf", "bg-emerald-100 text-emerald-800"],
+    ["Animal", "Animal-based", "fa-paw", "bg-orange-100 text-orange-800"],
+    ["Mineral", "Mineral-based", "fa-gem", "bg-sky-100 text-sky-800"],
+    ["Metals", "Metals and metal salts", "fa-cubes", "bg-slate-200 text-slate-800"],
+    ["Not stated", "Source not stated", "fa-circle-question", "bg-amber-100 text-amber-800"]
+  ];
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+  let category = "";
+
+  function card([, , icon, tone], m, q) {
+    const el = make("article", "rounded-xl border border-slate-200 bg-white p-5");
+    const top = make("div", "flex items-start gap-3");
+    const badge = make("span", `grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tone}`);
+    badge.appendChild(make("i", `fas ${icon}`));
+    const title = make("div", "min-w-0");
+    title.append(make("h3", "font-bold", m.name));
+    if (m.thermal) title.append(make("p", "text-xs text-slate-500", `${m.thermal} patient`));
+    top.append(badge, title);
+
+    const list = (points) => {
+      const ul = make("ul", "mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700");
+      points.forEach(p => ul.append(make("li", "", p)));
+      return ul;
+    };
+    // While searching, lead with the matching lines
+    const hits = q ? m.points.filter(p => p.toLowerCase().includes(q)) : [];
+    const first = hits.length ? hits : m.points.slice(0, 3);
+    const rest = m.points.filter(p => !first.includes(p));
+    el.append(top, list(first));
+    if (rest.length) {
+      const more = make("details", "mt-3");
+      more.append(make("summary", "cursor-pointer text-sm font-semibold text-brand", `${rest.length} more indications`), list(rest));
+      el.append(more);
+    }
+    return el;
+  }
+
+  function render() {
+    const q = $("search").value.trim().toLowerCase(), thermal = $("thermal").value;
+    const found = MEDICINES.filter(m => (!thermal || m.thermal === thermal) &&
+      [m.name, ...m.points].join(" ").toLowerCase().includes(q));
+    $("chips").replaceChildren(...[["", "All"], ...GROUPS].map(([key, label]) => {
+      const n = key ? found.filter(m => m.category === key).length : found.length;
+      const b = make("button", `rounded-lg border px-3 py-2 text-sm font-semibold ${category === key ? "border-brand bg-brand text-white" : "border-slate-300 bg-white hover:bg-slate-50"}`, `${label} (${n})`);
+      b.setAttribute("aria-pressed", category === key);
+      b.onclick = () => { category = key; render(); };
+      return b;
+    }));
+    let total = 0;
+    $("groups").replaceChildren(...GROUPS.filter(([key]) => !category || key === category).flatMap(group => {
+      const rows = found.filter(m => m.category === group[0]);
+      if (!rows.length) return [];
+      total += rows.length;
+      const section = make("section", "");
+      const grid = make("div", "mt-3 grid items-start gap-4 md:grid-cols-2");
+      grid.append(...rows.map(m => card(group, m, q)));
+      section.append(make("h2", "text-lg font-bold", group[1]), grid);
+      return [section];
+    }));
+    $("count").textContent = total ? `${total} of ${MEDICINES.length} medicines` : "No matching medicines. Try another word or filter.";
+  }
+
+  $("search").addEventListener("input", render);
+  $("thermal").addEventListener("change", render);
+  render();
+
+  (async () => {
+    const auth = await requireAuth();
+    if (!auth) return;
+    $("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
+    $("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+  })();
+</script>
+</body>
+</html>
