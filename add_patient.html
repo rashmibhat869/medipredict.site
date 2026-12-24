@@ -80,6 +80,18 @@
   const areas = (list) => list.map(([n, l]) => T(n, l));
   const exam = EXAM.slice(0, 5);
 
+  // Medicine type -> [label, medicine names], same list as medicines.html
+  const MEDICINE_TYPES = {
+    "Plant": ["Plant-based", ["Syzygium Jambolanum", "Lycopodium clavatum", "Secale cornutum", "Opium", "Rhus aromatica", "Helonias dioica", "Chionanthus virginica", "Phaseolus nanus", "Curare Muscular", "Terebinthinum", "Conium Maculatum", "Viscum album", "Crataegus oxyacantha"]],
+    "Animal": ["Animal-based", ["Lachesis mutus", "Sepia officinalis", "Lacticum acidum", "Serum anguillae", "Crotalus Horridus", "Anthracinum"]],
+    "Mineral": ["Mineral-based", ["Phosphoric acid", "Arsenicum album", "Sulphur", "Natrum sulphuricum", "Phosphorus", "Kali carbonicum", "Natrum muriaticum", "Aceticum acidum", "Calcarea arsenicosa"]],
+    "Metals": ["Metals and metal salts", ["Argentum metallicum", "Uranium nitricum", "Manganum aceticum", "Aurum Metallicum", "Plumbum Metallicum"]],
+    "Not stated": ["Source not stated", ["Urea Pura"]]
+  };
+  const ALL_MEDICINES = Object.values(MEDICINE_TYPES).flatMap(t => t[1]).sort();
+  const opt = ([v, l]) => `<option value="${v}">${l}</option>`;
+  const S = (n, l, options) => `<label class="block text-sm font-medium">${l}<select name="${n}" id="${n}" class="field"><option value="">Select</option>${options.map(opt).join("")}</select></label>`;
+
   const SECTIONS = [
     ["General", [
       G(2, I("name","Name","text","required"), I("age","Age","number",'min="0" required'), R("sex","Sex",["Male","Female"],"required"), R("marital_status","Marital Status",["Single","Married"],"required")),
@@ -126,11 +138,17 @@
       T("laboratory_investigation","Laboratory Investigation (If Any)"),
       T("totality_of_symptoms","Totality of Symptoms","readonly",10),
       T("remedy_choice","Choice of Remedy with Justifications","",3),
-      I("submission_date","Date","date")]]
+      I("submission_date","Date","date")]],
+    ["Prediction ( Caution: Only filled by medical professionals )", [
+      `<p class="text-sm text-slate-500">Optional. If you select one field, select both.</p>`,
+      G(2,
+        S("predicted_medicine_type","Predicted medicine type", Object.entries(MEDICINE_TYPES).map(([k, [l]]) => [k, l])),
+        S("predicted_medicine_name","Predicted medicine name", ALL_MEDICINES.map(n => [n, n])))],
+      "Prediction"]
   ];
 
   $("sections").innerHTML = SECTIONS.map(([t, body], i) => `<section id="s${i}" class="card"><h2 class="text-lg font-bold">${t}</h2>${body.join("")}</section>`).join("");
-  $("jump").innerHTML = SECTIONS.map(([t], i) => `<a href="#s${i}" class="whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold hover:border-brand">${t}</a>`).join("");
+  $("jump").innerHTML = SECTIONS.map(([t, , short = t], i) => `<a href="#s${i}" class="whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold hover:border-brand">${short}</a>`).join("");
 
   const form = $("patient-form");
 const field = (n) => form.elements[n];
@@ -171,7 +189,37 @@ const val = (n) => {
     ].filter(([, v]) => v).map(([k, v], i) => `${i + 1}. ${k}: ${v}`).join("\n");
   }
 
-  const toggleWeightChange = () => $("wc-extra").classList.toggle("hidden", val("weight_change") !== "Yes");
+  // Hide the gained/lost fields, and clear them so old answers are not saved
+  const toggleWeightChange = () => {
+    const show = val("weight_change") === "Yes";
+    $("wc-extra").classList.toggle("hidden", !show);
+    if (!show) $("wc-extra").querySelectorAll("input").forEach(el => el.type === "radio" ? el.checked = false : el.value = "");
+  };
+
+  const predType = field("predicted_medicine_type");
+  const predName = field("predicted_medicine_name");
+
+  // List only the chosen type's medicines (all of them if no type is chosen)
+  function fillMedicineNames() {
+    const current = predName.value;
+    const list = predType.value ? MEDICINE_TYPES[predType.value][1] : ALL_MEDICINES;
+    predName.replaceChildren(new Option("Select", ""), ...list.map(n => new Option(n, n)));
+    predName.value = list.includes(current) ? current : "";
+  }
+  // Both or neither: once one is chosen, the other becomes required
+  function syncPrediction() {
+    predType.required = predName.value !== "";
+    predName.required = predType.value !== "";
+  }
+  predType.addEventListener("change", () => { fillMedicineNames(); syncPrediction(); });
+  predName.addEventListener("change", () => {
+    // Choosing a name first fills in its type
+    if (predName.value && !predType.value) {
+      predType.value = Object.keys(MEDICINE_TYPES).find(k => MEDICINE_TYPES[k][1].includes(predName.value));
+      fillMedicineNames();
+    }
+    syncPrediction();
+  });
   form.addEventListener("input", updateTotality);
   form.addEventListener("change", () => { toggleWeightChange(); updateTotality(); });
 
@@ -226,6 +274,8 @@ const REQUIRED = [
     });
     payload.doctor_name = str("doctor_name") || currentDoctor.doctor_name;
     payload.submission_date = str("submission_date") || null;
+    payload.predicted_medicine_type = str("predicted_medicine_type") || null;
+    payload.predicted_medicine_name = str("predicted_medicine_name") || null;
     const key = (n) => n.replace(/^complications_|_history$/, "");
     const byName = (names, fn) => Object.fromEntries(names.map((n) => [key(n), fn(n)]));
     payload.totality_of_symptoms = {
@@ -256,6 +306,8 @@ const REQUIRED = [
     ok.classList.remove("hidden");
     form.reset();
     toggleWeightChange();
+    fillMedicineNames();
+    syncPrediction();
     field("doctor_name").value = currentDoctor.doctor_name;
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
