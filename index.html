@@ -1,165 +1,229 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediPredict — Doctor Login</title>
-  <link rel="icon" type="image/x-icon" href="medipredict.png" />
+  <title>MediPredict — Homeopathy Recommendation System</title>
+  <link rel="icon" type="image/png" href="medipredict.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <style>
+    .slide { opacity: 0; transition: opacity .9s ease; }
+    .slide.active { opacity: 1; }
+    .slide img { transition: transform 6s ease; }
+    .slide.active img { transform: scale(1.06); }
+    #modal { visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility .3s; }
+    #modal.open { visibility: visible; opacity: 1; }
+    #modal-card { transform: translateY(32px) scale(.94); transition: transform .45s cubic-bezier(.2,1.3,.4,1); }
+    #modal.open #modal-card { transform: none; }
+    .field { width: 100%; padding: .65rem .9rem; font-size: .875rem; background: #0b0d12; border: 1px solid #27272a; border-radius: .5rem; }
+    .field:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 1px #10b981; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } html { scroll-behavior: auto; } }
+  </style>
 </head>
-<body class="min-h-screen bg-[#030712] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-  <div class="min-h-screen grid lg:grid-cols-12">
+<body class="bg-[#030712] text-zinc-100 antialiased">
 
-    <aside class="hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between border-r border-zinc-800/80 bg-[#0b0d12] p-12">
-      <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
-          <img src="medipredict.png" alt="MediPredict" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <i class="fas fa-wave-square text-emerald-400 text-sm hidden"></i>
-        </div>
-        <span class="text-base font-semibold tracking-tight text-zinc-100">MediPredict</span>
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#030712]/85 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+      <a href="#home" class="flex items-center gap-2.5 font-semibold">
+        <img src="medipredict.png" alt="" class="h-7 w-7 object-contain" onerror="this.remove()" />
+        MediPredict
+      </a>
+      <nav class="hidden md:flex gap-8 text-sm text-zinc-400">
+        <a href="#home" class="hover:text-emerald-400">Home</a>
+        <a href="#features" class="hover:text-emerald-400">Features</a>
+        <a href="#about" class="hover:text-emerald-400">About</a>
+        <a href="#contact" class="hover:text-emerald-400">Contact</a>
+      </nav>
+      <button data-login class="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-semibold px-4 py-2"><span class="login-text">Doctor login</span></button>
+    </div>
+  </header>
+
+  <section id="home" class="relative h-[78vh] min-h-[460px] overflow-hidden" aria-roledescription="carousel">
+    <div id="slides"></div>
+    <button id="prev" aria-label="Previous slide" class="hidden sm:block absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-black/40 hover:bg-black/70"><i class="fas fa-chevron-left"></i></button>
+    <button id="next" aria-label="Next slide" class="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-black/40 hover:bg-black/70"><i class="fas fa-chevron-right"></i></button>
+    <div id="dots" class="absolute bottom-5 inset-x-0 flex justify-center gap-2"></div>
+  </section>
+
+  <section id="features" class="max-w-6xl mx-auto px-5 py-20 scroll-mt-16">
+    <h2 class="text-3xl font-semibold tracking-tight mb-10">How the system helps your clinic</h2>
+    <div class="grid md:grid-cols-3 gap-10">
+      <div class="border-t-2 border-emerald-500 pt-5">
+        <h3 class="font-semibold mb-2"><i class="fas fa-notes-medical text-emerald-400 mr-2"></i>Case taking</h3>
+        <p class="text-sm text-zinc-400 leading-relaxed">Record symptoms and diabetes history in a structured homeopathic case sheet.</p>
       </div>
-
-      <div class="max-w-md space-y-4">
-        <h1 class="text-3xl font-semibold tracking-tight text-zinc-100 leading-snug">
-          Clinical history &amp; remedy prediction workspace.
-        </h1>
-        <p class="text-sm text-zinc-400 leading-relaxed">
-          Record structured diabetes case histories, review patient datasets, and manage clinic doctor profiles from one workspace.
-        </p>
+      <div class="border-t-2 border-emerald-500 pt-5">
+        <h3 class="font-semibold mb-2"><i class="fas fa-mortar-pestle text-emerald-400 mr-2"></i>Remedy recommendations</h3>
+        <p class="text-sm text-zinc-400 leading-relaxed">Get suggested remedy categories from the case details, for the doctor to review.</p>
       </div>
-
-      <div class="flex items-center justify-between text-xs text-zinc-500 border-t border-zinc-800/80 pt-6">
-        <span>MediPredict Clinical System</span>
-        <span>Supabase Auth</span>
+      <div class="border-t-2 border-emerald-500 pt-5">
+        <h3 class="font-semibold mb-2"><i class="fas fa-user-doctor text-emerald-400 mr-2"></i>Doctor profiles</h3>
+        <p class="text-sm text-zinc-400 leading-relaxed">Manage clinic doctors, each with their own sign-in.</p>
       </div>
-    </aside>
+    </div>
+  </section>
 
-    <main class="lg:col-span-7 xl:col-span-6 flex items-center justify-center p-6 sm:p-10">
-      <div class="w-full max-w-sm">
-
-        <div class="flex lg:hidden items-center gap-2.5 mb-8">
-          <div class="h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden">
-            <img src="medipredict.png" alt="MediPredict" class="h-5 w-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-            <i class="fas fa-wave-square text-emerald-400 text-xs hidden"></i>
-          </div>
-          <span class="text-sm font-semibold tracking-tight text-zinc-100">MediPredict</span>
-        </div>
-
-        <div class="mb-8">
-          <h2 class="text-2xl font-semibold tracking-tight text-zinc-100">Sign in</h2>
-          <p class="text-sm text-zinc-400 mt-1">Enter your doctor credentials to continue.</p>
-        </div>
-
-        <div id="error-box" role="alert" class="hidden mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300 flex items-start gap-2.5">
-          <i class="fas fa-circle-exclamation mt-0.5 text-red-400 shrink-0"></i>
-          <span id="error-text"></span>
-        </div>
-
-        <form id="login-form" class="space-y-4" novalidate>
-          <div>
-            <label for="email" class="block text-xs font-medium text-zinc-300 mb-1.5">Email</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              required
-              autocomplete="email"
-              placeholder="doctor@clinic.com"
-              class="w-full px-3.5 py-2.5 text-sm bg-[#121212] border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
-            />
-          </div>
-
-          <div>
-            <label for="password" class="block text-xs font-medium text-zinc-300 mb-1.5">Password</label>
-            <div class="relative">
-              <input
-                type="password"
-                id="password"
-                name="password"
-                required
-                autocomplete="current-password"
-                placeholder="Enter password"
-                class="w-full px-3.5 pr-10 py-2.5 text-sm bg-[#121212] border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
-              />
-              <button
-                type="button"
-                id="toggle-password"
-                aria-label="Toggle password visibility"
-                class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-300 transition"
-              >
-                <i id="eye-icon" class="fas fa-eye text-xs"></i>
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            id="submit-btn"
-            class="w-full mt-2 py-2.5 px-4 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:ring-offset-2 focus:ring-offset-[#030712] disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
-          >
-            <i id="btn-spinner" class="fas fa-circle-notch fa-spin hidden"></i>
-            <span id="btn-label">Sign in</span>
-          </button>
-        </form>
-
-        <p class="mt-6 text-xs text-zinc-500">
-          Authorized doctors only. Contact your clinic administrator to request access.
-        </p>
+  <section id="about" class="bg-[#0b0d12] border-y border-zinc-800/80 scroll-mt-16">
+    <div class="max-w-6xl mx-auto px-5 py-20 grid md:grid-cols-2 gap-10">
+      <h2 class="text-3xl font-semibold tracking-tight">About MediPredict</h2>
+      <div class="space-y-4 text-zinc-400 leading-relaxed">
+        <p>MediPredict is a homeopathy-based recommendation system for diabetes case management. It organises case details and suggests remedy categories to qualified doctors.</p>
+        <p>Suggestions are a support tool only. Scientific evidence does not show that homeopathy controls blood sugar. Patients must not stop or change insulin or other diabetes medicines without their medical doctor.</p>
+        <p>Access is limited to authorised doctors with a linked clinic profile.</p>
       </div>
-    </main>
+    </div>
+  </section>
+
+  <footer id="contact" class="max-w-6xl mx-auto px-5 py-12 text-sm text-zinc-500">
+    <div class="grid sm:grid-cols-3 gap-8">
+      <div>
+        <p class="text-zinc-100 font-semibold mb-2">MediPredict</p>
+        <p>Homeopathy recommendation system.</p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <a href="#features" class="hover:text-emerald-400">Features</a>
+        <a href="#about" class="hover:text-emerald-400">About</a>
+      </div>
+      <p>To request access, contact your clinic administrator.</p>
+    </div>
+    <p class="border-t border-zinc-800/80 mt-10 pt-6">&copy; <span id="year"></span> MediPredict. All rights reserved.</p>
+  </footer>
+
+  <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-card" class="relative w-full max-w-sm max-h-full overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111318] p-7 shadow-2xl shadow-emerald-500/10">
+      <button id="close" type="button" aria-label="Close" class="absolute top-4 right-4 text-zinc-500 hover:text-zinc-200"><i class="fas fa-xmark"></i></button>
+      <h2 id="modal-title" class="text-2xl font-semibold">Sign in</h2>
+      <p class="text-sm text-zinc-400 mt-1 mb-6">Enter your doctor credentials to continue.</p>
+      <div id="error-box" role="alert" class="hidden mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"></div>
+      <form id="login-form" class="space-y-4" novalidate>
+        <label class="block text-xs font-medium text-zinc-300">Email
+          <input type="email" id="email" autocomplete="email" placeholder="doctor@clinic.com" class="field mt-1.5" />
+        </label>
+        <label class="block text-xs font-medium text-zinc-300">Password
+          <span class="relative block mt-1.5">
+            <input type="password" id="password" autocomplete="current-password" placeholder="Enter password" class="field pr-10" />
+            <button type="button" id="toggle-password" aria-label="Show or hide password" class="absolute inset-y-0 right-0 px-3 text-zinc-500"><i class="fas fa-eye"></i></button>
+          </span>
+        </label>
+        <button type="submit" id="submit-btn" class="w-full py-2.5 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60">Sign in</button>
+      </form>
+      <p class="mt-5 text-xs text-zinc-500">Authorized doctors only. Contact your clinic administrator to request access.</p>
+    </div>
   </div>
 
   <script>
-    const form = document.getElementById("login-form");
-    const emailInput = document.getElementById("email");
-    const passwordInput = document.getElementById("password");
-    const toggleBtn = document.getElementById("toggle-password");
-    const eyeIcon = document.getElementById("eye-icon");
-    const errorBox = document.getElementById("error-box");
-    const errorText = document.getElementById("error-text");
-    const submitBtn = document.getElementById("submit-btn");
-    const spinner = document.getElementById("btn-spinner");
-    const btnLabel = document.getElementById("btn-label");
+    const $ = (id) => document.getElementById(id);
+
+    const slides = [
+      { img: "https://images.unsplash.com/photo-1725267882596-2d08e560b250?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "Homeopathy recommendation system", text: "Helping doctors shortlist remedy categories from structured diabetes case records." },
+      { img: "https://images.unsplash.com/photo-1564316911608-6b51e3a3cf3d?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "Every case, recorded clearly", text: "Capture symptoms and patient history in one consistent format." },
+      { img: "https://images.unsplash.com/photo-1768198566219-17af2152bdfb?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "A whole-patient view", text: "Review history and symptoms together before choosing a remedy." },
+      { img: "https://images.unsplash.com/photo-1512867957657-38dbae50a35b?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "The doctor decides", text: "Recommendations support your judgement and never replace it." }
+    ];
+
+    $("slides").innerHTML = slides.map((s) => `
+      <div class="slide absolute inset-0 bg-gradient-to-br from-emerald-900 via-[#0b0d12] to-[#030712]">
+        <img src="${s.img}" alt="" class="absolute inset-0 h-full w-full object-cover" onerror="this.remove()" />
+        <div class="absolute inset-0 bg-gradient-to-r from-black/80 to-black/20"></div>
+        <div class="relative h-full max-w-6xl mx-auto px-6 sm:px-16 flex flex-col justify-center">
+          <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight max-w-2xl leading-tight">${s.title}</h1>
+          <p class="mt-4 text-zinc-300 max-w-md">${s.text}</p>
+        </div>
+      </div>`).join("");
+
+    $("dots").innerHTML = slides.map((_, i) => `<button aria-label="Slide ${i + 1}" class="h-2 rounded-full transition-all"></button>`).join("");
+
+    const items = [...$("slides").children];
+    const dots = [...$("dots").children];
+    let current = 0;
+    let timer;
+
+    function show(n) {
+      current = (n + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === current));
+      dots.forEach((d, i) => d.className = "h-2 rounded-full transition-all " + (i === current ? "w-7 bg-emerald-400" : "w-2 bg-zinc-500"));
+      clearInterval(timer);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        timer = setInterval(() => show(current + 1), 5000);
+      }
+    }
+
+    dots.forEach((d, i) => d.addEventListener("click", () => show(i)));
+    $("prev").addEventListener("click", () => show(current - 1));
+    $("next").addEventListener("click", () => show(current + 1));
+    show(0);
+    $("year").textContent = new Date().getFullYear();
+
+    let loggedIn = false;
+    let opener;
+
+    function openModal(btn) {
+      if (loggedIn) {
+        window.location.href = "dashboard.html";
+        return;
+      }
+      opener = btn;
+      $("modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+      setTimeout(() => $("email").focus(), 100);
+    }
+
+    function closeModal() {
+      $("modal").classList.remove("open");
+      document.body.style.overflow = "";
+      $("error-box").classList.add("hidden");
+      opener?.focus();
+    }
+
+    document.querySelectorAll("[data-login]").forEach((b) => b.addEventListener("click", () => openModal(b)));
+    $("close").addEventListener("click", closeModal);
+    $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
+
+    document.addEventListener("keydown", (e) => {
+      if (!$("modal").classList.contains("open")) return;
+      if (e.key === "Escape") closeModal();
+      if (e.key === "Tab") {
+        const els = [...$("modal").querySelectorAll("button:not(:disabled), input")];
+        const first = els[0];
+        const last = els[els.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    $("toggle-password").addEventListener("click", () => {
+      const hidden = $("password").type === "password";
+      $("password").type = hidden ? "text" : "password";
+      $("toggle-password").firstElementChild.className = hidden ? "fas fa-eye-slash" : "fas fa-eye";
+    });
 
     function showError(msg) {
-      errorText.textContent = msg;
-      errorBox.classList.remove("hidden");
+      $("error-box").textContent = msg;
+      $("error-box").classList.remove("hidden");
     }
 
-    function hideError() {
-      errorText.textContent = "";
-      errorBox.classList.add("hidden");
+    function setLoading(on) {
+      $("submit-btn").disabled = on;
+      $("submit-btn").innerHTML = on ? '<i class="fas fa-circle-notch fa-spin mr-2"></i>Signing in...' : "Sign in";
     }
-
-    function setLoading(isLoading) {
-      submitBtn.disabled = isLoading;
-      spinner.classList.toggle("hidden", !isLoading);
-      btnLabel.textContent = isLoading ? "Signing in..." : "Sign in";
-    }
-
-    toggleBtn.addEventListener("click", () => {
-      const hidden = passwordInput.type === "password";
-      passwordInput.type = hidden ? "text" : "password";
-      eyeIcon.classList.toggle("fa-eye", !hidden);
-      eyeIcon.classList.toggle("fa-eye-slash", hidden);
-    });
 
     (async () => {
       const auth = await getCurrentDoctor();
       if (auth) {
-        window.location.replace("dashboard.html");
+        loggedIn = true;
+        document.querySelector(".login-text").textContent = "Open dashboard";
       }
     })();
 
-    form.addEventListener("submit", async (e) => {
+    $("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      hideError();
+      $("error-box").classList.add("hidden");
 
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
+      const email = $("email").value.trim();
+      const password = $("password").value;
 
       if (!email || !password) {
         showError("Enter both email and password.");
@@ -168,27 +232,32 @@
 
       setLoading(true);
 
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error || !data.user) {
-        showError("Invalid email or password.");
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error || !data.user) {
+          showError("Invalid email or password.");
+          setLoading(false);
+          return;
+        }
+
+        const { data: doctor, error: docError } = await sb
+          .from("doctors")
+          .select("doctor_id")
+          .eq("auth_user_id", data.user.id)
+          .single();
+
+        if (docError || !doctor) {
+          await sb.auth.signOut();
+          showError("No doctor profile is linked to this account.");
+          setLoading(false);
+          return;
+        }
+
+        window.location.replace("dashboard.html");
+      } catch (err) {
+        showError("Could not sign in. Check your connection and try again.");
         setLoading(false);
-        return;
       }
-
-      const { data: doctor, error: docError } = await sb
-        .from("doctors")
-        .select("doctor_id")
-        .eq("auth_user_id", data.user.id)
-        .single();
-
-      if (docError || !doctor) {
-        await sb.auth.signOut();
-        showError("No doctor profile is linked to this account.");
-        setLoading(false);
-        return;
-      }
-
-      window.location.replace("dashboard.html");
     });
   </script>
 </body>
