@@ -1,116 +1,250 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediPredict — Admins</title>
-  <link rel="icon" href="medipredict.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: {
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MediPredict — Admins</title>
+<link rel="icon" href="medipredict.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
       fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
-      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
-    } } };
-  </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <style type="text/tailwindcss">
-    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
-    .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed; }
-    :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
-  </style>
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' },
+      boxShadow: {
+        soft: '0 1px 2px rgba(15,42,61,.04), 0 8px 24px -12px rgba(15,42,61,.12)',
+        lift: '0 2px 4px rgba(15,42,61,.04), 0 18px 40px -16px rgba(15,118,110,.28)'
+      },
+      keyframes: {
+        fadeUp: { '0%': { opacity: 0, transform: 'translateY(16px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+        floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+        ringPulse: { '0%': { transform: 'scale(.9)', opacity: .6 }, '100%': { transform: 'scale(1.7)', opacity: 0 } },
+        shimmer: { '0%': { backgroundPosition: '-200% 0' }, '100%': { backgroundPosition: '200% 0' } },
+        bar: { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'translateX(300%)' } },
+        shake: { '0%,100%': { transform: 'translateX(0)' }, '20%,60%': { transform: 'translateX(-6px)' }, '40%,80%': { transform: 'translateX(6px)' } }
+      },
+      animation: {
+        fadeUp: 'fadeUp .6s cubic-bezier(.16,1,.3,1) both',
+        floaty: 'floaty 6s ease-in-out infinite',
+        ringPulse: 'ringPulse 1.8s ease-out infinite',
+        shimmer: 'shimmer 1.5s linear infinite',
+        bar: 'bar 1.3s ease-in-out infinite',
+        shake: 'shake .45s ease'
+      }
+    }
+  }
+};
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style type="text/tailwindcss">
+  .nav { @apply relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white; }
+  .nav i { @apply w-4 text-center text-slate-400 transition-all duration-200; }
+  .nav:hover i { @apply text-teal-300 scale-110; }
+  .nav-active { @apply bg-white/10 text-white shadow-inner; }
+  .nav-active::before { content: ''; @apply absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-teal-400 hidden lg:block; }
+  .nav-active i { @apply text-teal-300; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+</style>
+<style>
+  .dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
+  .skeleton { background: linear-gradient(90deg, #e8eeee 25%, #f6f9f9 50%, #e8eeee 75%); background-size: 200% 100%; }
+  nav::-webkit-scrollbar { display: none; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
 </head>
 <body class="min-h-screen bg-mist font-sans text-ink antialiased">
+
+<div id="page-loader" class="fixed inset-0 z-[70] grid place-items-center bg-mist transition-opacity duration-500">
+  <div class="w-full max-w-xs px-6 text-center">
+    <div class="relative mx-auto grid h-20 w-20 place-items-center">
+      <span class="absolute inset-0 animate-ringPulse rounded-full bg-brand/30"></span>
+      <span class="absolute inset-0 animate-spin rounded-full border-4 border-teal-100 border-t-brand"></span>
+      <span class="relative grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-lg shadow-teal-700/15">
+        <img src="medipredict.png" alt="" class="h-7 w-7 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+        <i class="fas fa-user-cog hidden text-brand"></i>
+      </span>
+    </div>
+    <p class="mt-6 text-lg font-bold tracking-tight">Loading admins</p>
+    <p class="mt-1 text-sm text-slate-500">Checking your session...</p>
+    <div class="mx-auto mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-slate-200"><div class="h-full w-1/3 animate-bar rounded-full bg-gradient-to-r from-brand to-teal-400"></div></div>
+  </div>
+</div>
+
 <div class="min-h-screen lg:flex">
 
-  <aside class="bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
-    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+  <aside class="relative flex flex-col overflow-hidden bg-gradient-to-b from-ink to-[#0a1d2b] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+    <div class="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl"></div>
+    <div class="relative mb-4 flex items-center justify-between gap-3 px-1 lg:mb-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white shadow-lg shadow-black/20">
           <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <i class="fas fa-notes-medical text-brand hidden"></i>
+          <i class="fas fa-notes-medical hidden text-brand"></i>
         </div>
         <div class="min-w-0">
-          <span class="block font-bold leading-tight">MediPredict</span>
+          <span class="block font-extrabold leading-tight tracking-tight">MediPredict</span>
           <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
         </div>
       </div>
-      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+      <button onclick="logout()" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold transition-all hover:bg-white/10 active:scale-95 lg:hidden">Log out</button>
     </div>
-    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
-      <a href="dashboard.html" class="nav"><i class="fas fa-home w-4"></i>Home</a>
-      <a href="patients.html" class="nav"><i class="fas fa-user-friends w-4"></i>Patients</a>
-      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
-      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
-      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle w-4"></i>Medicines</a>
-      <a href="admins.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    <p class="relative mb-2 hidden px-3.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 lg:block">Menu</p>
+    <nav class="relative flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus"></i>Add patient</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database"></i>Dataset</a>
+      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle"></i>Medicines</a>
+      <a href="admins.html" aria-current="page" class="nav nav-active"><i class="fas fa-user-cog"></i>Admins</a>
     </nav>
-    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
-      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
-      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    <div class="relative mt-auto hidden border-t border-white/10 pt-4 lg:block">
+      <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-teal-500/20 text-teal-300"><i class="fas fa-user-doctor text-sm"></i></span>
+        <p id="sidebar-doctor-user" class="truncate text-sm text-slate-200">@doctor</p>
+      </div>
+      <button onclick="logout()" class="nav w-full hover:!bg-rose-500/15 hover:!text-rose-200"><i class="fas fa-sign-out-alt"></i>Log out</button>
     </div>
   </aside>
 
-  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
-    <header>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Admins (<span id="admin-count">0</span>)</h1>
-      <p class="mt-1 text-sm text-slate-500">Doctor accounts linked to this workspace</p>
+  <main class="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-6 p-5 sm:p-8">
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
+      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
+      <p class="relative inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur"><i class="fas fa-user-shield"></i>Team</p>
+      <h1 class="relative mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Admins (<span id="admin-count">0</span>)</h1>
+      <p class="relative mt-2 max-w-md text-sm text-teal-50/80">Doctor accounts linked to this workspace</p>
     </header>
-    <div id="error-box" role="alert" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
-    <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
-        <h2 class="text-lg font-bold">Accounts</h2>
-        <input id="search-input" type="search" aria-label="Search admins" placeholder="Search name or username" class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+
+    <div id="error-box" role="alert" class="hidden animate-shake rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+
+    <section class="animate-fadeUp overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft [animation-delay:100ms]">
+      <div class="flex flex-col justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-white to-mist p-4 sm:flex-row sm:items-center sm:px-6">
+        <div class="flex items-center gap-3">
+          <span class="grid h-9 w-9 place-items-center rounded-lg bg-brand text-white shadow-md shadow-teal-700/20"><i class="fas fa-users text-sm"></i></span>
+          <div>
+            <h2 class="text-lg font-bold leading-tight tracking-tight">Accounts</h2>
+            <p id="result-meta" class="text-xs text-slate-500" aria-live="polite">Loading...</p>
+          </div>
+        </div>
+        <span class="relative block w-full sm:w-72">
+          <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input id="search-input" type="search" aria-label="Search admins" placeholder="Search name or username" disabled class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm shadow-sm transition-all duration-300 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15 disabled:bg-slate-50" />
+        </span>
       </div>
-      <ul id="list" class="divide-y divide-slate-100">
-        <li class="py-10 text-center text-sm text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2 text-brand"></i>Loading admin accounts...</li>
-      </ul>
+      <ul id="list" class="grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3"></ul>
     </section>
   </main>
 </div>
 
 <script>
+  if (typeof escapeHtml !== "function") {
+    window.escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
   const $ = (id) => document.getElementById(id);
   let admins = [], me = null;
+
+  const TONES = [
+    "from-teal-500 to-emerald-600",
+    "from-sky-500 to-indigo-600",
+    "from-violet-500 to-fuchsia-600",
+    "from-amber-500 to-orange-600",
+    "from-rose-500 to-pink-600",
+    "from-cyan-500 to-teal-600"
+  ];
+  const tone = (s) => TONES[[...String(s || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
+  const initials = (n) => {
+    const parts = String(n || "?").replace(/^dr\.?\s+/i, "").trim().split(/\s+/);
+    return ((parts[0]?.[0] || "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  };
+
+  $("list").innerHTML = Array.from({ length: 6 }, (_, i) => `
+    <li class="flex items-center gap-4 rounded-2xl border border-slate-100 p-5" style="opacity:${1 - i * 0.08}">
+      <span class="skeleton h-14 w-14 shrink-0 animate-shimmer rounded-2xl" style="animation-delay:${i * 100}ms"></span>
+      <span class="min-w-0 flex-1 space-y-2.5">
+        <span class="skeleton block h-3.5 w-3/4 animate-shimmer rounded" style="animation-delay:${i * 100}ms"></span>
+        <span class="skeleton block h-3 w-1/2 animate-shimmer rounded" style="animation-delay:${i * 100 + 80}ms"></span>
+      </span>
+    </li>`).join("");
 
   function render() {
     const q = $("search-input").value.trim().replace(/^@/, "").toLowerCase();
     const rows = admins.filter(a => [a.doctor_name, a.username].some(v => (v || "").toLowerCase().includes(q)));
+    $("result-meta").textContent = q ? `${rows.length} of ${admins.length} accounts` : `${admins.length} ${admins.length === 1 ? "account" : "accounts"}`;
+
     if (!rows.length) {
-      $("list").innerHTML = `<li class="py-10 text-center text-sm text-slate-500">No matching admin accounts.</li>`;
+      $("list").innerHTML = `
+        <li class="col-span-full grid place-items-center px-6 py-14 text-center">
+          <span class="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><i class="fas ${admins.length ? "fa-magnifying-glass" : "fa-user-slash"} text-xl"></i></span>
+          <p class="mt-4 text-sm text-slate-500">${admins.length ? "No matching admin accounts." : "No admin accounts found."}</p>
+        </li>`;
       return;
     }
-    $("list").innerHTML = rows.map(a => `
-      <li class="flex items-center gap-3 px-4 sm:px-5 py-3.5">
-        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-mist text-brand"><i class="fas fa-user-md"></i></span>
-        <span class="min-w-0 flex-1">
-          <span class="block truncate font-semibold">${escapeHtml(a.doctor_name || "Unnamed")}</span>
-          <span class="block truncate text-xs text-slate-500">@${escapeHtml(a.username || "")}</span>
-        </span>
-        ${a.doctor_id === me ? '<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">You</span>' : ""}
-      </li>`).join("");
+
+    $("list").innerHTML = rows.map((a, i) => {
+      const you = a.doctor_id === me;
+      return `
+      <li style="animation-delay:${Math.min(i, 12) * 50}ms" class="group relative animate-fadeUp overflow-hidden rounded-2xl border ${you ? "border-teal-300 bg-gradient-to-br from-teal-50/70 to-white" : "border-slate-200/80 bg-white"} p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lift">
+        <span class="absolute left-0 top-0 h-full w-1 origin-top ${you ? "scale-y-100" : "scale-y-0"} rounded-r-full bg-brand transition-transform duration-300 group-hover:scale-y-100"></span>
+        <div class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-teal-500/10 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:bg-teal-500/20"></div>
+        <div class="relative flex items-center gap-4">
+          <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${tone(a.username || a.doctor_name)} text-lg font-extrabold text-white shadow-lg shadow-slate-900/10 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">${escapeHtml(initials(a.doctor_name))}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-bold tracking-tight">${escapeHtml(a.doctor_name || "Unnamed")}</span>
+            <span class="mt-0.5 block truncate text-sm text-slate-500"><i class="fas fa-at mr-1 text-xs text-slate-400"></i>${escapeHtml(a.username || "")}</span>
+          </span>
+        </div>
+        <div class="relative mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5">
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500"><i class="fas fa-user-md text-brand"></i>Doctor account</span>
+          ${you ? '<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200"><span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span>You</span>' : '<span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"><span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Member</span>'}
+        </div>
+      </li>`;
+    }).join("");
+  }
+
+  function hideLoader() {
+    const l = $("page-loader");
+    l.classList.add("opacity-0", "pointer-events-none");
+    setTimeout(() => l.remove(), 550);
+  }
+
+  function fail(message) {
+    $("list").innerHTML = "";
+    $("result-meta").textContent = "Unable to load";
+    $("error-box").textContent = message;
+    $("error-box").classList.remove("hidden");
   }
 
   (async () => {
-    const auth = await requireAuth();
+    let auth;
+    try {
+      auth = await requireAuth();
+    } catch (err) {
+      hideLoader();
+      return fail(`Couldn't verify your session: ${err.message || "unknown error"}`);
+    }
     if (!auth) return;
     me = auth.doctor.doctor_id;
     $("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
     $("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+    hideLoader();
 
-    const { data, error } = await sb.from("doctors").select("doctor_id, doctor_name, username").order("doctor_name", { ascending: true });
-    if (error) {
-      $("list").innerHTML = "";
-      $("error-box").textContent = `Couldn't load admin accounts: ${error.message}`;
-      $("error-box").classList.remove("hidden");
-      return;
+    try {
+      const { data, error } = await sb.from("doctors").select("doctor_id, doctor_name, username").order("doctor_name", { ascending: true });
+      if (error) return fail(`Couldn't load admin accounts: ${error.message}`);
+      admins = data || [];
+    } catch (err) {
+      return fail(`Couldn't load admin accounts: ${navigator.onLine ? err.message || "request failed" : "you appear to be offline"}`);
     }
-    admins = data || [];
+
     $("admin-count").textContent = admins.length;
-    render();
+    $("search-input").disabled = false;
     $("search-input").addEventListener("input", render);
+    render();
   })();
 </script>
 </body>
