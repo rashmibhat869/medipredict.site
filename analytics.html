@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MediPredict — Analytics</title>
+<link rel="icon" href="medipredict.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' },
+      boxShadow: {
+        soft: '0 1px 2px rgba(15,42,61,.04), 0 8px 24px -12px rgba(15,42,61,.12)',
+        lift: '0 2px 4px rgba(15,42,61,.04), 0 18px 40px -16px rgba(15,118,110,.28)'
+      },
+      keyframes: {
+        fadeUp: { '0%': { opacity: 0, transform: 'translateY(16px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+        floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+        ringPulse: { '0%': { transform: 'scale(.9)', opacity: .6 }, '100%': { transform: 'scale(1.7)', opacity: 0 } },
+        shimmer: { '0%': { backgroundPosition: '-200% 0' }, '100%': { backgroundPosition: '200% 0' } },
+        bar: { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'translateX(300%)' } },
+        shake: { '0%,100%': { transform: 'translateX(0)' }, '20%,60%': { transform: 'translateX(-6px)' }, '40%,80%': { transform: 'translateX(6px)' } }
+      },
+      animation: {
+        fadeUp: 'fadeUp .6s cubic-bezier(.16,1,.3,1) both',
+        floaty: 'floaty 6s ease-in-out infinite',
+        ringPulse: 'ringPulse 1.8s ease-out infinite',
+        shimmer: 'shimmer 1.5s linear infinite',
+        bar: 'bar 1.3s ease-in-out infinite',
+        shake: 'shake .45s ease'
+      }
+    }
+  }
+};
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<style type="text/tailwindcss">
+  .nav { @apply relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white; }
+  .nav i { @apply w-4 text-center text-slate-400 transition-all duration-200; }
+  .nav:hover i { @apply text-teal-300 scale-110; }
+  .nav-active { @apply bg-white/10 text-white shadow-inner; }
+  .nav-active::before { content: ''; @apply absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-teal-400 hidden lg:block; }
+  .nav-active i { @apply text-teal-300; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95; }
+  .btn-on { @apply bg-gradient-to-r from-brand to-teal-600 text-white shadow-md shadow-teal-700/25; }
+  .btn-off { @apply border border-slate-200 bg-white text-ink shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-brand; }
+  .card { @apply relative rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft transition-all duration-300 hover:shadow-lift; }
+  .sec-title { @apply flex items-center gap-3 text-xl font-extrabold tracking-tight; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+</style>
+<style>
+  .dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
+  .skeleton { background: linear-gradient(90deg, #e8eeee 25%, #f6f9f9 50%, #e8eeee 75%); background-size: 200% 100%; }
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.16,1,.3,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .bar-fill { transition: width 1.2s cubic-bezier(.16,1,.3,1); }
+  .sk { transition: opacity .5s ease; }
+  nav::-webkit-scrollbar { display: none; }
+  .scroller::-webkit-scrollbar { width: 8px; }
+  .scroller::-webkit-scrollbar-thumb { background: #b6c9c9; border-radius: 999px; }
+  .scroller::-webkit-scrollbar-thumb:hover { background: #0f766e; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } .reveal { opacity: 1; transform: none; } }
+</style>
+</head>
+<body class="min-h-screen bg-mist font-sans text-ink antialiased">
+
+<div id="page-loader" class="fixed inset-0 z-[70] grid place-items-center bg-mist transition-opacity duration-500">
+  <div class="w-full max-w-xs px-6 text-center">
+    <div class="relative mx-auto grid h-20 w-20 place-items-center">
+      <span class="absolute inset-0 animate-ringPulse rounded-full bg-brand/30"></span>
+      <span class="absolute inset-0 animate-spin rounded-full border-4 border-teal-100 border-t-brand"></span>
+      <span class="relative grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-lg shadow-teal-700/15">
+        <img src="medipredict.png" alt="" class="h-7 w-7 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+        <i class="fas fa-chart-line hidden text-brand"></i>
+      </span>
+    </div>
+    <p class="mt-6 text-lg font-bold tracking-tight">Preparing analytics</p>
+    <p id="loader-sub" class="mt-1 text-sm text-slate-500">Checking your session...</p>
+    <div class="mx-auto mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-slate-200"><div class="h-full w-1/3 animate-bar rounded-full bg-gradient-to-r from-brand to-teal-400"></div></div>
+  </div>
+</div>
+
+<div class="min-h-screen lg:flex">
+
+  <aside class="relative flex flex-col overflow-hidden bg-gradient-to-b from-ink to-[#0a1d2b] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+    <div class="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl"></div>
+    <div class="relative mb-4 flex items-center justify-between gap-3 px-1 lg:mb-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white shadow-lg shadow-black/20">
+          <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical hidden text-brand"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block font-extrabold leading-tight tracking-tight">MediPredict</span>
+          <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
+        </div>
+      </div>
+      <button onclick="logout()" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold transition-all hover:bg-white/10 active:scale-95 lg:hidden">Log out</button>
+    </div>
+    <p class="relative mb-2 hidden px-3.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 lg:block">Menu</p>
+    <nav class="relative flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus"></i>Add patient</a>
+      <a href="analytics.html" aria-current="page" class="nav nav-active"><i class="fas fa-chart-line"></i>Analytics</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database"></i>Dataset</a>
+      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle"></i>Medicines</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog"></i>Admins</a>
+    </nav>
+    <div class="relative mt-auto hidden border-t border-white/10 pt-4 lg:block">
+      <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-teal-500/20 text-teal-300"><i class="fas fa-user-doctor text-sm"></i></span>
+        <p id="sidebar-doctor-user" class="truncate text-sm text-slate-200">@doctor</p>
+      </div>
+      <button onclick="logout()" class="nav w-full hover:!bg-rose-500/15 hover:!text-rose-200"><i class="fas fa-sign-out-alt"></i>Log out</button>
+    </div>
+  </aside>
+
+  <main class="mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-8 p-5 sm:p-8">
+
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
+      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 right-1/3 h-48 w-48 animate-floaty rounded-full bg-white/10 blur-3xl [animation-delay:-3s]"></div>
+      <div class="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div>
+          <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur"><i class="fas fa-chart-line"></i>Insights</p>
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Clinic analytics</h1>
+          <p class="mt-2 max-w-lg text-sm text-teal-50/80">Demographics, remedy predictions, clinical profile and risk factors across your patient records.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="type-filter" role="group" aria-label="Filter by diabetes type">
+          <button class="btn btn-on" data-f="all">All types</button>
+          <button class="btn btn-off" data-f="Type 1">Type 1</button>
+          <button class="btn btn-off" data-f="Type 2">Type 2</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="error-box" role="alert" class="hidden animate-shake rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+    <div id="empty-box" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><i class="fas fa-chart-pie text-xl"></i></span>
+      <p class="mt-4 text-sm text-slate-500">No patient records match this filter yet.</p>
+    </div>
+
+    <section id="kpis" class="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"></section>
+
+    <section id="insights" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></section>
+
+    <div id="sections" class="space-y-10"></div>
+  </main>
+</div>
+
+<script>
+  if (typeof escapeHtml !== "function") {
+    window.escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  const MEDICINE_TYPES = {
+    "Plant": ["Plant-based", ["Syzygium Jambolanum", "Lycopodium clavatum", "Secale cornutum", "Opium", "Rhus aromatica", "Helonias dioica", "Chionanthus virginica", "Phaseolus nanus", "Curare Muscular", "Terebinthinum", "Conium Maculatum", "Viscum album", "Crataegus oxyacantha"]],
+    "Animal": ["Animal-based", ["Lachesis mutus", "Sepia officinalis", "Lacticum acidum", "Serum anguillae", "Crotalus Horridus", "Anthracinum"]],
+    "Mineral": ["Mineral-based", ["Phosphoric acid", "Arsenicum album", "Sulphur", "Natrum sulphuricum", "Phosphorus", "Kali carbonicum", "Natrum muriaticum", "Aceticum acidum", "Calcarea arsenicosa"]],
+    "Metals": ["Metals and metal salts", ["Argentum metallicum", "Uranium nitricum", "Manganum aceticum", "Aurum Metallicum", "Plumbum Metallicum"]],
+    "Not stated": ["Source not stated", ["Urea Pura"]]
+  };
+  const MED_TYPE_OF = {};
+  Object.entries(MEDICINE_TYPES).forEach(([k, [, names]]) => names.forEach(n => MED_TYPE_OF[n] = k));
+  const typeLabel = (k) => MEDICINE_TYPES[k]?.[0] || k || "Unclassified";
+  const TYPE_STYLE = {
+    "Plant": ["bg-emerald-50 text-emerald-700 ring-emerald-200", "from-emerald-400 to-emerald-600"],
+    "Animal": ["bg-amber-50 text-amber-700 ring-amber-200", "from-amber-400 to-orange-500"],
+    "Mineral": ["bg-sky-50 text-sky-700 ring-sky-200", "from-sky-400 to-blue-600"],
+    "Metals": ["bg-violet-50 text-violet-700 ring-violet-200", "from-violet-400 to-fuchsia-600"],
+    "Not stated": ["bg-slate-100 text-slate-600 ring-slate-200", "from-slate-300 to-slate-500"]
+  };
+  const styleOf = (k) => TYPE_STYLE[k] || TYPE_STYLE["Not stated"];
+
+  const C = { teal: "#0f766e", teal2: "#14b8a6", sky: "#0ea5e9", indigo: "#6366f1", amber: "#f59e0b", rose: "#f43f5e", violet: "#8b5cf6", emerald: "#10b981", slate: "#94a3b8", pink: "#ec4899" };
+  const PALETTE = [C.teal2, C.sky, C.amber, C.violet, C.rose, C.indigo, C.emerald, C.pink, C.slate];
+  const GRID = "#eef2f2";
+
+  Chart.defaults.font.family = '"Public Sans", system-ui, sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = "#64748b";
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.boxWidth = 8;
+  Chart.defaults.plugins.legend.labels.padding = 14;
+  Chart.defaults.plugins.tooltip.backgroundColor = "#0f2a3d";
+  Chart.defaults.plugins.tooltip.padding = 12;
+  Chart.defaults.plugins.tooltip.cornerRadius = 10;
+  Chart.defaults.plugins.tooltip.titleFont = { weight: "700" };
+  Chart.register({
+    id: "center",
+    afterDraw(chart) {
+      const t = chart.options.plugins.center?.text;
+      if (!t) return;
+      const { ctx, chartArea: { left, right, top, bottom } } = chart;
+      const cx = (left + right) / 2, cy = (top + bottom) / 2;
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0f2a3d";
+      ctx.font = '800 26px "Public Sans", sans-serif';
+      ctx.fillText(t, cx, cy - 6);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = '500 11px "Public Sans", sans-serif';
+      ctx.fillText("patients", cx, cy + 14);
+      ctx.restore();
+    }
+  });
+
+  const SECTIONS = [
+    { title: "Demographics", icon: "fa-users", cards: [
+      { id: "age", t: "Age groups", s: "Patients by age band", i: "fa-cake-candles" },
+      { id: "sex", t: "Gender", s: "Male and female split", i: "fa-venus-mars" },
+      { id: "type", t: "Diabetes type", s: "Type 1 versus Type 2", i: "fa-droplet" },
+      { id: "age_type", t: "Age group by diabetes type", s: "Stacked comparison", i: "fa-layer-group", span: "xl:col-span-2" },
+      { id: "marital", t: "Marital status", s: "Single and married", i: "fa-ring" },
+      { id: "sex_type", t: "Gender by diabetes type", s: "Who has which type", i: "fa-people-arrows" },
+      { id: "social", t: "Social status", s: "Economic background", i: "fa-coins" }
+    ]},
+    { title: "Remedy predictions", icon: "fa-mortar-pestle", custom: "medicine", cards: [
+      { id: "med_top", t: "Top 10 predicted remedies", s: "Share of predicted patients (%)", i: "fa-ranking-star", span: "xl:col-span-2", h: "h-80" },
+      { id: "med_type", t: "Medicine source", s: "Plant, animal, mineral and more", i: "fa-seedling" },
+      { id: "med_by_type", t: "Top remedies by diabetes type", s: "Type 1 versus Type 2 use", i: "fa-code-compare", span: "xl:col-span-2", h: "h-80" },
+      { id: "status", t: "Prediction status", s: "Verified, draft or not predicted", i: "fa-circle-check" }
+    ]},
+    { title: "Clinical profile", icon: "fa-stethoscope", cards: [
+      { id: "duration", t: "Diabetes duration", s: "Years since diagnosis", i: "fa-hourglass-half" },
+      { id: "sugar", t: "Daily blood sugar", s: "Reported range (mg/dL)", i: "fa-vial" },
+      { id: "weight", t: "Weight", s: "Kilograms", i: "fa-weight-scale" },
+      { id: "thermal", t: "Thermal inference", s: "Hot, chilly or ambithermal", i: "fa-temperature-half" },
+      { id: "sleep", t: "Sleep pattern", s: "Reported sleep quality", i: "fa-moon" },
+      { id: "thirst", t: "Thirst and appetite", s: "Share reporting increased", i: "fa-glass-water" }
+    ]},
+    { title: "Risk and lifestyle", icon: "fa-heart-pulse", cards: [
+      { id: "risk", t: "Risk factors and habits", s: "Percent answering Yes", i: "fa-triangle-exclamation", h: "h-80" },
+      { id: "comp", t: "Complications", s: "Percent answering Yes", i: "fa-notes-medical", h: "h-80" },
+      { id: "family", t: "Family history", s: "Percent answering Yes", i: "fa-people-roof", h: "h-80" }
+    ]},
+    { title: "Trends", icon: "fa-chart-line", cards: [
+      { id: "monthly", t: "New patients over time", s: "Monthly records and running total", i: "fa-calendar-days", span: "md:col-span-2 xl:col-span-3", h: "h-72" }
+    ]}
+  ];
+
+  function cardHtml(c) {
+    return `
+      <article data-chart="${c.id}" class="card reveal ${c.span || ""}">
+        <div class="mb-4 flex items-start gap-3">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-brand ring-1 ring-teal-100"><i class="fas ${c.i}"></i></span>
+          <div class="min-w-0"><h3 class="font-bold leading-tight tracking-tight">${c.t}</h3><p class="text-xs text-slate-500">${c.s}</p></div>
+        </div>
+        <div class="relative ${c.h || "h-64"}">
+          <canvas id="c-${c.id}"></canvas>
+          <div class="sk skeleton absolute inset-0 animate-shimmer rounded-xl"></div>
+        </div>
+      </article>`;
+  }
+
+  function medicineCardHtml() {
+    return `
+      <article class="card reveal md:col-span-2 xl:col-span-3">
+        <div class="mb-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div class="flex items-start gap-3">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-brand ring-1 ring-teal-100"><i class="fas fa-percent"></i></span>
+            <div>
+              <h3 class="font-bold leading-tight tracking-tight">Remedy share across all listed medicines</h3>
+              <p id="med-sub" class="text-xs text-slate-500">Percent of predicted patients receiving each remedy</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="relative block w-full sm:w-56">
+              <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+              <input id="med-search" type="search" placeholder="Search remedy" aria-label="Search remedy" class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm transition-all placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
+            </span>
+            <div id="med-scope" class="flex gap-2" role="group" aria-label="Prediction scope">
+              <button class="btn btn-on" data-s="all">All predictions</button>
+              <button class="btn btn-off" data-s="verified">Verified only</button>
+            </div>
+          </div>
+        </div>
+        <ul id="med-list" class="scroller grid max-h-[34rem] gap-x-8 gap-y-4 overflow-y-auto pr-2 md:grid-cols-2"></ul>
+      </article>`;
+  }
+
+  $("sections").innerHTML = SECTIONS.map(sec => `
+    <section>
+      <h2 class="sec-title mb-5"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white shadow-md shadow-teal-700/25"><i class="fas ${sec.icon}"></i></span>${sec.title}</h2>
+      <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        ${sec.custom === "medicine" ? medicineCardHtml() : ""}
+        ${sec.cards.map(cardHtml).join("")}
+      </div>
+    </section>`).join("");
+
+  $("kpis").innerHTML = Array.from({ length: 6 }, () => `<div class="skeleton h-28 animate-shimmer rounded-2xl"></div>`).join("");
+
+  const reveal = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); reveal.unobserve(e.target); } }), { threshold: 0.05 });
+  document.querySelectorAll(".reveal").forEach(el => reveal.observe(el));
+
+  const charts = new Map();
+  const drawn = new Set();
+  const visible = new Set();
+  const builders = {};
+  let all = [], D = null, filter = "all", scope = "all", medSearch = "";
+
+  const yes = (v) => [1, "1", "Yes", "yes", true].includes(v);
+  const no = (v) => [0, "0", "No", "no", false].includes(v);
+  const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+  const pct = (n, d) => d ? Math.round((n / d) * 1000) / 10 : 0;
+  const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+  const hasPred = (r) => !!(r.predicted_medicine_name && String(r.predicted_medicine_name).trim());
+  const isVer = (r) => Number(r.prediction_verified) === 1;
+
+  function tally(rows, fn) {
+    const m = new Map();
+    rows.forEach(r => {
+      const k = fn(r);
+      if (k === null || k === undefined || String(k).trim() === "") return;
+      m.set(k, (m.get(k) || 0) + 1);
+    });
+    return m;
+  }
+  function ordered(map, order) {
+    const labels = order ? order.filter(k => map.has(k)).concat([...map.keys()].filter(k => !order.includes(k))) : [...map.keys()].sort((a, b) => map.get(b) - map.get(a));
+    return [labels, labels.map(l => map.get(l))];
+  }
+  function bucket(rows, getter, defs) {
+    const out = defs.map(() => 0);
+    rows.forEach(r => {
+      const v = num(getter(r));
+      if (v === null) return;
+      const i = defs.findIndex(([, t]) => t(v));
+      if (i >= 0) out[i]++;
+    });
+    return out;
+  }
+  const AGE = [["Under 18", v => v < 18], ["18–30", v => v <= 30], ["31–45", v => v <= 45], ["46–60", v => v <= 60], ["61+", () => true]];
+  const DUR = [["Under 1 yr", v => v < 1], ["1–5 yrs", v => v <= 5], ["6–10 yrs", v => v <= 10], ["11–20 yrs", v => v <= 20], ["20+ yrs", () => true]];
+  const SUG = [["Under 100", v => v < 100], ["100–125", v => v <= 125], ["126–180", v => v <= 180], ["181–250", v => v <= 250], ["250+", () => true]];
+  const WGT = [["Under 50", v => v < 50], ["50–64", v => v < 65], ["65–79", v => v < 80], ["80–99", v => v < 100], ["100+", () => true]];
+
+  function mk(id, type, data, options) {
+    const el = $("c-" + id);
+    if (!el) return;
+    charts.get(id)?.destroy();
+    charts.set(id, new Chart(el, { type, data, options }));
+    const sk = el.parentElement.querySelector(".sk");
+    if (sk) { sk.style.opacity = 0; setTimeout(() => sk.remove(), 500); }
+  }
+
+  function axisOpts({ horizontal = false, stacked = false, legend = false, suffix = "", max, tip } = {}) {
+    const vTicks = { precision: 0, ...(suffix ? { callback: (v) => v + suffix } : {}) };
+    const valueAxis = { stacked, beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: vTicks, ...(max ? { max } : {}) };
+    const catAxis = { stacked, grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: false } };
+    return {
+      indexAxis: horizontal ? "y" : "x",
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 1000, easing: "easeOutQuart" },
+      interaction: { mode: "nearest", intersect: true },
+      plugins: {
+        legend: { display: legend, position: "bottom" },
+        tooltip: { callbacks: { label: tip || ((c) => ` ${c.dataset.label ? c.dataset.label + ": " : ""}${c.formattedValue}${suffix}`) } }
+      },
+      scales: horizontal ? { x: valueAxis, y: catAxis } : { x: catAxis, y: valueAxis }
+    };
+  }
+
+  function barChart(id, labels, datasets, opts) {
+    mk(id, "bar", { labels, datasets: datasets.map(d => ({ borderRadius: 8, borderSkipped: false, maxBarThickness: 46, ...d })) }, axisOpts(opts));
+  }
+
+  function doughnut(id, labels, data, colors) {
+    const total = data.reduce((a, b) => a + b, 0);
+    mk(id, "doughnut", {
+      labels,
+      datasets: [{ data, backgroundColor: colors || PALETTE, borderWidth: 3, borderColor: "#fff", hoverOffset: 10 }]
+    }, {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "68%",
+      animation: { animateRotate: true, duration: 1100 },
+      plugins: {
+        legend: { position: "bottom" },
+        center: { text: String(total) },
+        tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.raw} (${pct(c.raw, total)}%)` } }
+      }
+    });
+  }
+
+  function rateChart(id, fields, color) {
+    const rows = D.rows;
+    const stats = fields.map(([f, l]) => {
+      let y = 0, a = 0;
+      rows.forEach(r => { if (yes(r[f])) { y++; a++; } else if (no(r[f])) a++; });
+      return { l, y, a, p: pct(y, a) };
+    });
+    barChart(id, stats.map(s => s.l), [{
+      data: stats.map(s => s.p),
+      backgroundColor: stats.map((_, i) => color[i % color.length])
+    }], {
+      horizontal: true, suffix: "%", max: 100,
+      tip: (c) => ` ${c.raw}% (${stats[c.dataIndex].y} of ${stats[c.dataIndex].a} answered)`
+    });
+  }
+
+  const grad = (c1, c2) => (ctx) => {
+    const { ctx: g, chartArea } = ctx.chart;
+    if (!chartArea) return c1;
+    const gr = g.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    gr.addColorStop(0, c1);
+    gr.addColorStop(1, c2);
+    return gr;
+  };
+
+  function stackedByType(id, labels, rowsFn) {
+    const types = ["Type 1", "Type 2"];
+    barChart(id, labels, types.map((t, i) => ({
+      label: t,
+      data: rowsFn(D.rows.filter(r => r.diabetes_type === t)),
+      backgroundColor: i ? C.teal : C.sky
+    })), { stacked: true, legend: true });
+  }
+
+  function medicineStats(rows) {
+    let pool = rows.filter(hasPred);
+    if (scope === "verified") pool = pool.filter(isVer);
+    const counts = tally(pool, r => String(r.predicted_medicine_name).trim());
+    const typeOf = {};
+    pool.forEach(r => { const n = String(r.predicted_medicine_name).trim(); typeOf[n] = r.predicted_medicine_type || MED_TYPE_OF[n]; });
+    const names = new Set([...Object.keys(MED_TYPE_OF), ...counts.keys()]);
+    const list = [...names].map(n => ({ name: n, count: counts.get(n) || 0, type: typeOf[n] || MED_TYPE_OF[n] || "Not stated" }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    return { list, total: pool.length, pool };
+  }
+
+  function renderMedList() {
+    const { list, total } = D.med;
+    const q = medSearch.trim().toLowerCase();
+    const rows = list.filter(m => !q || m.name.toLowerCase().includes(q));
+    $("med-sub").textContent = `${total} ${scope === "verified" ? "verified" : "predicted"} ${total === 1 ? "patient" : "patients"} · ${list.length} remedies listed`;
+    if (!rows.length) {
+      $("med-list").innerHTML = `<li class="col-span-full py-10 text-center text-sm text-slate-500">No matching remedies.</li>`;
+      return;
+    }
+    $("med-list").innerHTML = rows.map((m) => {
+      const rank = list.indexOf(m) + 1;
+      const p = pct(m.count, total);
+      const [pill, gradient] = styleOf(m.type);
+      return `
+        <li class="group">
+          <div class="flex items-center gap-3">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ${m.count ? "bg-ink text-white" : "bg-slate-100 text-slate-400"} text-xs font-bold tabular-nums">${rank}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="truncate text-sm font-semibold ${m.count ? "" : "text-slate-400"}">${escapeHtml(m.name)}</span>
+                <span class="shrink-0 text-sm font-extrabold tabular-nums ${m.count ? "text-brand" : "text-slate-300"}">${p}%</span>
+              </div>
+              <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                <div class="bar-fill h-full w-0 rounded-full bg-gradient-to-r ${gradient}" data-w="${Math.max(p, m.count ? 1.5 : 0)}"></div>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+                <span class="inline-flex rounded-full px-2 py-0.5 font-semibold ring-1 ${pill}">${escapeHtml(typeLabel(m.type))}</span>
+                <span>${m.count} ${m.count === 1 ? "patient" : "patients"}</span>
+              </div>
+            </div>
+          </div>
+        </li>`;
+    }).join("");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      $("med-list").querySelectorAll(".bar-fill").forEach(b => b.style.width = b.dataset.w + "%");
+    }));
+  }
+
+  builders.age = () => {
+    const data = bucket(D.rows, r => r.age, AGE);
+    const total = data.reduce((a, b) => a + b, 0);
+    barChart("age", AGE.map(a => a[0]), [{ data, backgroundColor: grad(C.teal2, C.teal) }], { tip: (c) => ` ${c.raw} patients (${pct(c.raw, total)}%)` });
+  };
+  builders.sex = () => {
+    const [l, d] = ordered(tally(D.rows, r => r.sex ? String(r.sex).trim() : ""), ["Male", "Female"]);
+    doughnut("sex", l, d, [C.sky, C.pink, C.slate]);
+  };
+  builders.type = () => {
+    const [l, d] = ordered(tally(D.rows, r => r.diabetes_type), ["Type 1", "Type 2"]);
+    doughnut("type", l, d, [C.sky, C.teal, C.slate]);
+  };
+  builders.age_type = () => stackedByType("age_type", AGE.map(a => a[0]), rows => bucket(rows, r => r.age, AGE));
+  builders.marital = () => {
+    const [l, d] = ordered(tally(D.rows, r => r.marital_status), ["Single", "Married"]);
+    doughnut("marital", l, d, [C.amber, C.indigo, C.slate]);
+  };
+  builders.sex_type = () => {
+    const sexes = ["Male", "Female"];
+    stackedByType("sex_type", sexes, rows => sexes.map(s => rows.filter(r => r.sex === s).length));
+  };
+  builders.social = () => {
+    const [l, d] = ordered(tally(D.rows, r => r.social_status), ["Below poverty", "Middle class", "Rich class"]);
+    barChart("social", l, [{ data: d, backgroundColor: [C.rose, C.teal2, C.indigo] }]);
+  };
+
+  builders.med_top = () => {
+    const top = D.med.list.filter(m => m.count).slice(0, 10);
+    barChart("med_top", top.map(m => m.name), [{
+      data: top.map(m => pct(m.count, D.med.total)),
+      backgroundColor: top.map((_, i) => PALETTE[i % PALETTE.length])
+    }], { horizontal: true, suffix: "%", tip: (c) => ` ${c.raw}% (${top[c.dataIndex].count} patients)` });
+  };
+  builders.med_type = () => {
+    const map = tally(D.med.pool, r => typeLabel(r.predicted_medicine_type || MED_TYPE_OF[String(r.predicted_medicine_name).trim()]));
+    const [l, d] = ordered(map);
+    doughnut("med_type", l, d, [C.emerald, C.amber, C.sky, C.violet, C.slate]);
+  };
+  builders.med_by_type = () => {
+    const top = D.med.list.filter(m => m.count).slice(0, 8);
+    const types = ["Type 1", "Type 2"];
+    barChart("med_by_type", top.map(m => m.name), types.map((t, i) => ({
+      label: t,
+      data: top.map(m => D.med.pool.filter(r => String(r.predicted_medicine_name).trim() === m.name && r.diabetes_type === t).length),
+      backgroundColor: i ? C.teal : C.sky
+    })), { horizontal: true, legend: true });
+  };
+  builders.status = () => {
+    const predicted = D.rows.filter(hasPred);
+    const ver = predicted.filter(isVer).length;
+    doughnut("status", ["Verified", "Draft", "Not predicted"], [ver, predicted.length - ver, D.rows.length - predicted.length], [C.emerald, C.amber, "#cbd5e1"]);
+  };
+
+  builders.duration = () => barChart("duration", DUR.map(a => a[0]), [{ data: bucket(D.rows, r => r.diabetes_duration, DUR), backgroundColor: grad(C.indigo, "#a5b4fc") }]);
+  builders.sugar = () => barChart("sugar", SUG.map(a => a[0]), [{ data: bucket(D.rows, r => r.blood_sugar_range, SUG), backgroundColor: [C.emerald, C.teal2, C.amber, C.rose, "#be123c"] }]);
+  builders.weight = () => barChart("weight", WGT.map(a => a[0]), [{ data: bucket(D.rows, r => r.weight, WGT), backgroundColor: grad(C.violet, "#c4b5fd") }]);
+  builders.thermal = () => {
+    const [l, d] = ordered(tally(D.rows, r => r.thermal_inference), ["Hot patient", "Chilly patient", "Ambithermal patient"]);
+    doughnut("thermal", l, d, [C.rose, C.sky, C.amber, C.slate]);
+  };
+  builders.sleep = () => {
+    const [l, d] = ordered(tally(D.rows, r => r.sleep), ["Sound sleep", "Disturbed sleep", "Sleeplessness"]);
+    barChart("sleep", l, [{ data: d, backgroundColor: [C.emerald, C.amber, C.rose] }]);
+  };
+  builders.thirst = () => {
+    const rows = D.rows;
+    const items = [["Increased thirst", r => r.thirst === "Increased", r => !!r.thirst], ["Decreased thirst", r => r.thirst === "Decreased", r => !!r.thirst], ["Increased appetite", r => r.appetite === "Increased", r => !!r.appetite], ["Diminished appetite", r => r.appetite === "Diminished", r => !!r.appetite], ["Profuse perspiration", r => r.perspiration === "Profuse", r => !!r.perspiration], ["Increased micturition", r => r.micturation === "Increased", r => !!r.micturation]];
+    const stats = items.map(([l, t, a]) => { const answered = rows.filter(a).length; const y = rows.filter(t).length; return { l, y, answered, p: pct(y, answered) }; });
+    barChart("thirst", stats.map(s => s.l), [{ data: stats.map(s => s.p), backgroundColor: PALETTE }], {
+      horizontal: true, suffix: "%", max: 100, tip: (c) => ` ${c.raw}% (${stats[c.dataIndex].y} of ${stats[c.dataIndex].answered})`
+    });
+  };
+
+  builders.risk = () => rateChart("risk", [["hypertension", "Hypertension"], ["smoking", "Smoking"], ["alcohol", "Alcohol"], ["exercise_regularly", "Regular exercise"], ["high_cholesterol", "High cholesterol"], ["high_triglycerides", "High triglycerides"], ["asthma", "Asthma"], ["tuberculosis", "Tuberculosis"]], [C.rose, C.amber, C.violet, C.emerald, C.sky, C.indigo, C.teal2, C.slate]);
+  builders.comp = () => rateChart("comp", [["complications_awareness", "Aware of complications"], ["complications_eye", "Eye"], ["complications_heart", "Heart"], ["complications_kidney", "Kidney"], ["complications_numbness", "Numbness / pain"], ["complications_sexual", "Sexual"], ["complications_dental", "Dental"]], [C.teal2, C.sky, C.rose, C.amber, C.violet, C.pink, C.indigo]);
+  builders.family = () => rateChart("family", [["father_history", "Father"], ["mother_history", "Mother"], ["brother_history", "Brother"], ["sister_history", "Sister"]], [C.indigo, C.pink, C.sky, C.amber]);
+
+  builders.monthly = () => {
+    const map = tally(D.rows, r => {
+      const raw = String(r.submission_date || r.created_at || "");
+      return /^\d{4}-\d{2}/.test(raw) ? raw.slice(0, 7) : null;
+    });
+    if (!map.size) {
+      mk("monthly", "line", { labels: [], datasets: [] }, { responsive: true, maintainAspectRatio: false });
+      return;
+    }
+    const keys = [...map.keys()].sort();
+    const [sy, sm] = keys[0].split("-").map(Number);
+    const [ey, em] = keys[keys.length - 1].split("-").map(Number);
+    const labels = [], values = [];
+    for (let y = sy, m = sm; y < ey || (y === ey && m <= em); m === 12 ? (y++, m = 1) : m++) {
+      const k = `${y}-${String(m).padStart(2, "0")}`;
+      labels.push(new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "2-digit" }));
+      values.push(map.get(k) || 0);
+    }
+    let run = 0;
+    const cumulative = values.map(v => (run += v));
+    mk("monthly", "line", {
+      labels,
+      datasets: [
+        { label: "New patients", data: values, borderColor: C.teal2, backgroundColor: grad("rgba(20,184,166,.35)", "rgba(20,184,166,0)"), fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 7, pointBackgroundColor: "#fff", pointBorderColor: C.teal2, pointBorderWidth: 2, borderWidth: 3, yAxisID: "y" },
+        { label: "Running total", data: cumulative, borderColor: C.indigo, borderDash: [6, 6], tension: 0.4, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2, yAxisID: "y1" }
+      ]
+    }, {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 1200, easing: "easeOutQuart" },
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { position: "bottom" } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false } },
+        y: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { precision: 0 } },
+        y1: { beginAtZero: true, position: "right", grid: { display: false }, border: { display: false }, ticks: { precision: 0 } }
+      }
+    });
+  };
+
+  function ensure(id) {
+    if (drawn.has(id) || !builders[id] || !D) return;
+    drawn.add(id);
+    try { builders[id](); } catch (err) { console.error(id, err); }
+  }
+
+  const drawObserver = new IntersectionObserver((es) => es.forEach(e => {
+    const id = e.target.dataset.chart;
+    if (e.isIntersecting) { visible.add(id); ensure(id); } else visible.delete(id);
+  }), { threshold: 0.1 });
+  document.querySelectorAll("[data-chart]").forEach(el => drawObserver.observe(el));
+
+  function countUp(el, to, decimals = 0, suffix = "") {
+    const fmt = (v) => v.toFixed(decimals) + suffix;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !to) { el.textContent = fmt(to || 0); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min((now - start) / 1000, 1);
+      el.textContent = fmt(to * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function renderKpis() {
+    const rows = D.rows;
+    const predicted = rows.filter(hasPred);
+    const verified = predicted.filter(isVer);
+    const ages = rows.map(r => num(r.age)).filter(v => v !== null);
+    const durs = rows.map(r => num(r.diabetes_duration)).filter(v => v !== null);
+    const sugars = rows.map(r => num(r.blood_sugar_range)).filter(v => v !== null && v > 0);
+    const items = [
+      ["Total patients", rows.length, 0, "", "fa-user-friends", "teal"],
+      ["Average age", avg(ages), 1, " yrs", "fa-cake-candles", "sky"],
+      ["Avg diabetes duration", avg(durs), 1, " yrs", "fa-hourglass-half", "indigo"],
+      ["Remedy predicted", pct(predicted.length, rows.length), 1, "%", "fa-wand-magic-sparkles", "amber"],
+      ["Predictions verified", pct(verified.length, predicted.length), 1, "%", "fa-circle-check", "emerald"],
+      ["Avg blood sugar", avg(sugars), 0, " mg/dL", "fa-vial", "rose"]
+    ];
+    const tones = {
+      teal: "bg-teal-50 text-brand ring-teal-100 group-hover:bg-brand",
+      sky: "bg-sky-50 text-sky-600 ring-sky-100 group-hover:bg-sky-500",
+      indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100 group-hover:bg-indigo-500",
+      amber: "bg-amber-50 text-amber-600 ring-amber-100 group-hover:bg-amber-500",
+      emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 group-hover:bg-emerald-500",
+      rose: "bg-rose-50 text-rose-600 ring-rose-100 group-hover:bg-rose-500"
+    };
+    $("kpis").innerHTML = items.map(([l, , , , icon, tone], i) => `
+      <div style="animation-delay:${i * 70}ms" class="group animate-fadeUp rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-xs font-medium leading-tight text-slate-500">${l}</p>
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm ring-1 transition-all duration-300 group-hover:rotate-6 group-hover:text-white ${tones[tone]}"><i class="fas ${icon}"></i></span>
+        </div>
+        <p class="kpi mt-3 text-2xl font-extrabold tabular-nums tracking-tight">0</p>
+      </div>`).join("");
+    $("kpis").querySelectorAll(".kpi").forEach((el, i) => countUp(el, items[i][1], items[i][2], items[i][3]));
+  }
+
+  function renderInsights() {
+    const rows = D.rows;
+    const top = D.med.list.find(m => m.count);
+    const [ageL, ageD] = [AGE.map(a => a[0]), bucket(rows, r => r.age, AGE)];
+    const maxAge = ageD.indexOf(Math.max(...ageD, 0));
+    const sexMap = tally(rows, r => r.sex);
+    const [sl, sd] = ordered(sexMap);
+    const typeMap = tally(rows, r => r.diabetes_type);
+    const [tl, td] = ordered(typeMap);
+    const sexTotal = sd.reduce((a, b) => a + b, 0);
+    const typeTotal = td.reduce((a, b) => a + b, 0);
+    const items = [
+      ["fa-trophy", "Most predicted remedy", top ? `${top.name} · ${pct(top.count, D.med.total)}%` : "No predictions yet", "from-brand to-teal-500"],
+      ["fa-cake-candles", "Largest age group", ageD[maxAge] ? `${ageL[maxAge]} · ${pct(ageD[maxAge], ageD.reduce((a, b) => a + b, 0))}%` : "No age data", "from-sky-500 to-indigo-500"],
+      ["fa-venus-mars", "Gender majority", sl.length ? `${sl[0]} · ${pct(sd[0], sexTotal)}%` : "No data", "from-violet-500 to-fuchsia-500"],
+      ["fa-droplet", "Most common type", tl.length ? `${tl[0]} · ${pct(td[0], typeTotal)}%` : "No data", "from-amber-500 to-orange-500"]
+    ];
+    $("insights").innerHTML = items.map(([icon, label, value, g], i) => `
+      <div style="animation-delay:${i * 80 + 200}ms" class="animate-fadeUp relative overflow-hidden rounded-2xl bg-gradient-to-br ${g} p-5 text-white shadow-lg transition-transform duration-300 hover:-translate-y-1">
+        <i class="fas ${icon} absolute -right-2 -top-2 text-6xl text-white/15"></i>
+        <p class="relative text-xs font-semibold uppercase tracking-wider text-white/80">${label}</p>
+        <p class="relative mt-2 text-lg font-extrabold leading-tight">${escapeHtml(value)}</p>
+      </div>`).join("");
+  }
+
+  function renderAll() {
+    const rows = all.filter(r => filter === "all" || r.diabetes_type === filter);
+    D = { rows, med: medicineStats(rows) };
+    $("empty-box").classList.toggle("hidden", rows.length > 0);
+    renderKpis();
+    renderInsights();
+    renderMedList();
+    charts.forEach(c => c.destroy());
+    charts.clear();
+    drawn.clear();
+    visible.forEach(ensure);
+  }
+
+  document.querySelectorAll("#type-filter .btn").forEach(b => b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll("#type-filter .btn").forEach(x => x.className = `btn ${x === b ? "btn-on" : "btn-off"}`);
+    if (D) renderAll();
+  }));
+  document.querySelectorAll("#med-scope .btn").forEach(b => b.addEventListener("click", () => {
+    scope = b.dataset.s;
+    document.querySelectorAll("#med-scope .btn").forEach(x => x.className = `btn ${x === b ? "btn-on" : "btn-off"}`);
+    if (D) { D.med = medicineStats(D.rows); renderMedList(); ["med_top", "med_type", "med_by_type"].forEach(id => { charts.get(id)?.destroy(); charts.delete(id); drawn.delete(id); if (visible.has(id)) ensure(id); }); }
+  }));
+  $("med-search").addEventListener("input", (e) => { medSearch = e.target.value; if (D) renderMedList(); });
+
+  function hideLoader() {
+    const l = $("page-loader");
+    l.classList.add("opacity-0", "pointer-events-none");
+    setTimeout(() => l.remove(), 550);
+  }
+
+  function fail(message) {
+    $("kpis").innerHTML = "";
+    document.querySelectorAll(".sk").forEach(s => s.remove());
+    $("error-box").textContent = message;
+    $("error-box").classList.remove("hidden");
+  }
+
+  (async () => {
+    let auth;
+    try {
+      auth = await requireAuth();
+    } catch (err) {
+      hideLoader();
+      return fail(`Couldn't verify your session: ${err.message || "unknown error"}`);
+    }
+    if (!auth) return;
+    $("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
+    $("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
+    $("loader-sub").textContent = "Loading patient records...";
+
+    let rows = [];
+    try {
+      while (true) {
+        const { data, error } = await sb
+          .from("patients")
+          .select("*")
+          .eq("doctor_id", auth.doctor.doctor_id)
+          .order("id", { ascending: false })
+          .range(rows.length, rows.length + 999);
+        if (error) { hideLoader(); return fail(`Couldn't load patient data: ${error.message}`); }
+        if (!data.length) break;
+        rows = rows.concat(data);
+        if (data.length < 1000) break;
+      }
+    } catch (err) {
+      hideLoader();
+      return fail(`Couldn't load patient data: ${navigator.onLine ? err.message || "request failed" : "you appear to be offline"}`);
+    }
+
+    all = rows;
+    hideLoader();
+    renderAll();
+  })();
+</script>
+</body>
+</html>
