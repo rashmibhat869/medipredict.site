@@ -5,111 +5,171 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MediPredict — Medicines</title>
   <link rel="icon" href="medipredict.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { theme: { extend: {
-      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
-      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
-    } } };
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+          colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' },
+          boxShadow: {
+            soft: '0 1px 2px rgba(15,42,61,.04), 0 8px 24px -12px rgba(15,42,61,.12)',
+            lift: '0 2px 4px rgba(15,42,61,.04), 0 18px 40px -16px rgba(15,118,110,.28)'
+          },
+          keyframes: {
+            fadeUp: { '0%': { opacity: 0, transform: 'translateY(16px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } }
+          },
+          animation: {
+            fadeUp: 'fadeUp .6s cubic-bezier(.16,1,.3,1) both',
+            floaty: 'floaty 6s ease-in-out infinite'
+          }
+        }
+      }
+    };
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style type="text/tailwindcss">
-    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
-    .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed; }
+    .nav { @apply relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white; }
+    .nav i { @apply w-4 text-center text-slate-400 transition-all duration-200; }
+    .nav:hover i { @apply text-teal-300 scale-110; }
+    .nav-active { @apply bg-white/10 text-white shadow-inner; }
+    .nav-active::before { content: ''; @apply absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-teal-400 hidden lg:block; }
+    .nav-active i { @apply text-teal-300; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100; }
+    .btn-primary { @apply bg-gradient-to-r from-brand to-teal-600 text-white shadow-md shadow-teal-700/20 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-700/30; }
+    .btn-plain { @apply border border-slate-200 bg-white text-ink shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-brand hover:shadow-md; }
     :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+  </style>
+  <style>
+    nav::-webkit-scrollbar { display: none; }
+    .dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
 </head>
 <body class="min-h-screen bg-mist font-sans text-ink antialiased">
 <div class="min-h-screen lg:flex">
 
-  <aside class="bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
-    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+  <aside class="relative flex flex-col overflow-hidden bg-gradient-to-b from-ink to-[#0a1d2b] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+    <div class="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl"></div>
+    <div class="relative mb-4 flex items-center justify-between gap-3 px-1 lg:mb-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white shadow-lg shadow-black/20">
           <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <i class="fas fa-notes-medical text-brand hidden"></i>
+          <i class="fas fa-notes-medical hidden text-brand"></i>
         </div>
         <div class="min-w-0">
-          <span class="block font-bold leading-tight">MediPredict</span>
+          <span class="block font-extrabold leading-tight tracking-tight">MediPredict</span>
           <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
         </div>
       </div>
-      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+      <button onclick="logout()" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold transition-all hover:bg-white/10 active:scale-95 lg:hidden">Log out</button>
     </div>
-    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
-      <a href="dashboard.html" class="nav"><i class="fas fa-home w-4"></i>Home</a>
-      <a href="patients.html" class="nav"><i class="fas fa-user-friends w-4"></i>Patients</a>
-      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
-      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
-      <a href="medicines.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-mortar-pestle w-4"></i>Medicines</a>
-      <a href="admins.html" class="nav"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    <p class="relative mb-2 hidden px-3.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 lg:block">Menu</p>
+    <nav class="relative flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus"></i>Add patient</a>
+      <a href="analytics.html" class="nav"><i class="fas fa-chart-line"></i>Analytics</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database"></i>Dataset</a>
+      <a href="medicines.html" aria-current="page" class="nav nav-active"><i class="fas fa-mortar-pestle"></i>Medicines</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog"></i>Admins</a>
     </nav>
-    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
-      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
-      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    <div class="relative mt-auto hidden border-t border-white/10 pt-4 lg:block">
+      <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-teal-500/20 text-teal-300"><i class="fas fa-user-doctor text-sm"></i></span>
+        <p id="sidebar-doctor-user" class="truncate text-sm text-slate-200">@doctor</p>
+      </div>
+      <button onclick="logout()" class="nav w-full hover:!bg-rose-500/15 hover:!text-rose-200"><i class="fas fa-sign-out-alt"></i>Log out</button>
     </div>
   </aside>
 
-  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
-    <header>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Medicine reference</h1>
-      <p class="mt-1 text-sm text-slate-500">Homoeopathic medicines for diabetes mellitus, with their indications</p>
+  <main class="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-6 p-5 sm:p-8">
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
+      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
+      <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div>
+          <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur">
+            <i class="fas fa-mortar-pestle"></i>Materia medica
+          </p>
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Medicine reference</h1>
+          <p class="mt-2 max-w-xl text-sm text-teal-50/80">Homoeopathic medicines for diabetes mellitus, with their indications</p>
+        </div>
+      </div>
     </header>
-    <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Materia medica reference only. These remedies are not proven to control blood sugar. Do not stop or reduce insulin or other prescribed diabetes medicine; keep monitoring glucose.</p>
 
-    <div class="space-y-3">
-      <div class="flex flex-col sm:flex-row gap-3">
-        <input id="search" type="search" aria-label="Search medicines or symptoms" placeholder="Search medicine or symptom, e.g. thirst" class="flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
-        <select id="thermal" aria-label="Thermal type" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
-          <option value="">Any thermal type</option><option value="Hot">Hot patient</option><option value="Chilly">Chilly patient</option>
+    <div class="animate-fadeUp flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900 shadow-soft [animation-delay:60ms]">
+      <i class="fas fa-triangle-exclamation mt-0.5 text-amber-600"></i>
+      <p>Materia medica reference only. These remedies are not proven to control blood sugar. Do not stop or reduce insulin or other prescribed diabetes medicine; keep monitoring glucose.</p>
+    </div>
+
+    <section class="animate-fadeUp space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft [animation-delay:120ms] sm:p-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <span class="relative block flex-1">
+          <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input id="search" type="search" aria-label="Search medicines or symptoms" placeholder="Search medicine or symptom, e.g. thirst" class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm shadow-sm transition-all duration-300 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
+        </span>
+        <select id="thermal" aria-label="Thermal type" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15">
+          <option value="">Any thermal type</option>
+          <option value="Hot">Hot patient</option>
+          <option value="Chilly">Chilly patient</option>
         </select>
       </div>
-      <div id="chips" class="flex flex-wrap gap-2"></div>
-      <p id="count" class="text-xs text-slate-500" aria-live="polite"></p>
-    </div>
-    <div id="groups" class="space-y-8"></div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="chips" class="flex flex-wrap gap-2"></div>
+        <p id="count" class="text-xs font-medium text-slate-500" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <div id="groups" class="animate-fadeUp space-y-8 [animation-delay:200ms]"></div>
   </main>
 </div>
 
 <script>
   const MEDICINES = [{"name": "Syzygium Jambolanum", "points": ["A most useful remedy in diabetes mellitus. No other remedy causes in so marked degree the diminution and disappearance of sugar in the urine.", "Emaciation & Weakness. Imperfect assimilation that leads to emaciation.", "Prickly heat in upper part of body.", "Small red pimples itch violently.", "Excessive thirst & Urination.", "Very large amount of urine, specific gravity high. Urine in every two hours.", "Old ulcers of skin. Diabetic ulceration."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Phosphoric acid", "points": ["Phosphoric acid is found in young people who grow rapidly, overtaxed, mentally or physically.", "Debility is very marked in this remedy, nervous exhaustion. Mental debility first; later physical.", "Urine frequent, profuse, watery, milky.", "Polyuria with dry mouth and throat.", "Diabetes with a history of sexual excesses and severe emotional or mental strain.", "Micturition, preceded by anxiety and followed by burning.", "Paralytic weakness and formication along spine."], "kingdom": "Mineral", "category": "Mineral", "thermal": ""}, {"name": "Arsenicum album", "points": ["Chilly patient.", "Rapid disproportionate prostration.", "Burning pains better by heat (except headache) cadaveric odour of discharges and body.", "Anxiety, anguish, fears for death and restlessness.", "After urinating, feeling of weakness in abdomen.", "Polyuria with bulimia.", "Great thirst drinks much but little at a time.", "Burning all over the body due to acute or chronic pathology of nerves and blood vessels which becomes better from warm application.", "Paleness of skin.", "Disposition to gangrene and skin affections.", "Gangrenous inflammation with black.", "Pus thin, ichorous Fetid smell, ichorous suppuration, ready bleeding, putridity, and bluish or greenish colour of the ulcers."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Chilly"}, {"name": "Sulphur", "points": ["Hot patient kicks off the cloth at night.", "Dirty, filthy, does not want to be washed.", "Lean, thin, stoop shouldered.", "Child who walks and sit stooping.", "Red orifices.", "Desires sweets, sugar, and meat.", "Frequent micturition, especially at night.", "Mucus and pus in urine;", "Parts sore over which it passes.", "Excoriation, troublesome itching and burning sensation in genitals; with papular eruption around them.", "Burning in the vagina."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Hot"}, {"name": "Natrum sulphuricum", "points": ["Hot patient.", "Extreme desire for fat.", "Aggravation in damp, cold weather.", "Tendency for early morning diarrhea.", "Irritable in morning, dislike to speak or to be spoken to.", "Loaded with bile.", "Excessive secretion."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Hot"}, {"name": "Phosphorus", "points": ["Tall, fast growing child with tendency to stoop.", "Hemorrhagic tendency.", "Chilly patient craving for salt, cold foods and drinks.", "Oversensitive to external impressions.", "Glycosuria; urine pale, watery or turbid, whitish like curdled milk.", "Albuminuria with brick dust sediment etc.", "Numbness and paralysis of lower limbs.", "Polyuria; Urine with white, serous, sandy and red, or else yellow sediment. Turbid urine, with sediment like brick-dust."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Chilly"}, {"name": "Lachesis mutus", "points": ["Hot patient.", "Thin and emaciated.", "Haemorrhagic diathesis.", "Great sensitiveness to touch.", "Hot flushes and perspiration.", "Desires oysters, alcohol, farinaceous food, all complaints worse after sleep.", "Loquacious, jumps from one idea to another, jealous, suspicious, indolent.", "Hot perspiration.", "Boils, carbuncles, ulcers, with bluish, purple surroundings."], "kingdom": "Animal", "category": "Animal", "thermal": "Hot"}, {"name": "Lycopodium clavatum", "points": ["Hot patient, intellectually keen but physically weak.", "Upper part of body emaciated, lower part semi- dropsical.", "Complexion pale, dirty, sallow with deep furrows.", "Looks old.", "Recurrent respiratory and gastro-intestinal affections.", "Tendency for flatulent dyspepsia.", "Worse from 4- 8 pm.", "Right sided complaints or symptoms shifts from right to left.", "Desire for warm foods and drink, sweet.", "Dominating, cranky, lack of self-confidence, precocious.", "Constant hunger and thirst worse at night.", "Numbness, drawing and tearing in limbs especially at night.", "Polyuria at night. Urine milky, turbid. Burning in general and urine in particular.", "No erectile power, impotence, diminished sexual power and desire (impotency).", "Great emaciation.", "Mental and bodily exhaustion.", "Urgent want to urinate, with too frequent emission, with discharge of large quantities of pale urine.", "Dark urine with diminished discharge."], "kingdom": "Plant", "category": "Plant", "thermal": "Hot"}, {"name": "Kali carbonicum", "points": ["Chilly patient.", "Puffiness, weakness, backache and profuse perspiration.", "Aggravation in the morning 2-4 am.", "Excessive flatulence.", "Distended stomach as if it would burst.", "Tearing pain in limbs with swelling. Limbs sensitive to pressure.", "Great drowsiness during day and early in evening. Falls asleep while eating.", "Obliged to rise several times at night to urinate.", "Pressure on bladder long before urine comes. Involuntary urination when coughing, sneezing."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Chilly"}, {"name": "Natrum muriaticum", "points": ["Hot patient.", "Poorly nourished, great emaciation (marked on neck); losing flesh while living well.", "Craving for salt; aversion to bread and fatty things.", "Constipated.", "Increased thirst.", "Mapped tongue with red insular patches.", "Melancholic, sad, plays alone, irritable, cross, cries when spoken to.", "Awkward, hasty, drops things from nervous weakness.", "Disposition to weep without cause, consolation aggravates.", "Pain just after urinating. Increased, involuntary when walking, coughing, etc.", "Frequent and urgent want to urinate, day and night, sometimes every hour, with copious emission.", "Bulimia, without appetite, with fulness and satiety, however little may have been eaten.", "Great drowsiness during day, with frequent yawning.", "Numbness of one side of parts lain on, with paralysis; fingers, parts seem short."], "kingdom": "Mineral", "category": "Mineral", "thermal": "Hot"}, {"name": "Secale cornutum", "points": ["Contraction of the muscles of blood vessels and uterus.", "Decomposition of blood with thin, fetid, watery, black, oozing continuously.", "Worse: Warmth, loss of fluids, covers, touch.", "Better: Cold bathing, uncovering, fanning, rocking, forcible stretching.", "Paralysis of bladder.", "Retention, with unsuccessful urging.", "Discharge of black blood from bladder. Enuresis in old people.", "Diabetes accompanied by hypertension.", "Rapid emaciation; of paralyzed part, with much appetite and excessive thirst."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Sepia officinalis", "points": ["Chilly patient.", "Tall, thin built with yellow saddle across upper part of cheeks and nose, big belly; dry flabby skin.", "Predisposed to take cold at change of weather.", "Desire for sour food which aggravates Cheerful, active when well but indifferent and quarrelsome when sick self absorbed, sad, weeping and indolent.", "Red, adhesive, sand in urine.", "Involuntary urination, during first sleep.", "Chronic cystitis, slow micturition, with bearing-down sensation above pubis."], "kingdom": "Animal", "category": "Animal", "thermal": "Chilly"}, {"name": "Opium", "points": ["Affections of nerves, mind, senses producing insensibility of nerves, painlessness, drowsy, stupor, torpidity and general sluggishness.", "Excretions except of skin are suppressed.", "Loss of power, self. Stupid sleep accompanies all complaints.", "Depression.", "Urine slow to start, feeble stream.", "Retained or involuntary, after fright.", "Loss of power or sensibility of bladder."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Argentum metallicum", "points": ["Affections of the joints, bones, condyles, cartilages and ligaments.", "Secretions of mucous membranes are thick, Gray or tenacious, or like boiled starch.", "Pains gradually increase, become violent then suddenly cease < by touch.", "Lack of control over mind and body.", "Worse: Using voice, mental strain, cold damp weather, touch, pressure.", "Better: Motion, wrapping up.", "Diuresis. Urine profuse, turbid, sweet odour.", "Legs weak and trembling, worse descending stairs.", "Frequent urination.", "Polyuria."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Lacticum acidum", "points": ["Pain, swelling, and stiffness and tenderness of joints < by motion, and flying pains about limbs.", "Weakness as if from exercise, with rheumatic pains in the bones.", "Aversion to exercise.", "Restless all night. Does not sleep well.", "Frequent passing of large quantities of saccharine urine.", "Hot acrid eructation, < smoking.", "Rheumatic pains in joints, knees, < by motion."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Rhus aromatica", "points": ["Severe pain at beginning or before urination.", "Diabetes, large quantities of urine of low specific gravity.", "Renal and urinary affections, especially diabetes.", "Haematuria and cystitis come within the range of this remedy."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Uranium nitricum", "points": ["Excessive thirst, nausea, vomiting, excessive appetite.", "Great emaciation, debility and tendency to ascites and general dropsy.", "Is known to produce nephritis, diabetes, degeneration of the liver, high blood pressure and dropsy.", "Diuresis.", "Incontinence of urine.", "Emaciation and tympanites.", "Burning in urethra, with very acid urine.", "Unable to retain urine without pain.", "Enuresis Complete impotency, with nocturnal emissions.", "Organs cold, relaxed sweaty."], "kingdom": "Plant", "category": "Metals", "thermal": ""}, {"name": "Helonias dioica", "points": ["Sensation of weakness, dragging and weight in the sacrum and pelvis, with great languor and prostration.", "Languor, unusually tired, yet knows no reason.", "Over-sensitiveness to air, < from uncovering; > in warm air.", "Dropsy from albuminuria, general debility.", "Involuntary discharge of urine after the bladder seemed to be empty.", "Urine phosphatic; profuse and clear, saccharine."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Manganum aceticum", "points": ["Special affinity for inner ear, larynx, trachea, periosteum, joints, ankles, and lower limbs.", "The bones are very sensitive; red spots on skin, which are elevated, owing to the affections of the bones.", "Excitement, low spirits, flushing, whistling through ears, fullness of head with tightness around it, dim vision, swelling of hands and feet and a stinging as if frost-bitten.", "The skin does not heal easily; every injury tends to ulceration.", "Excoriation and fissures in bend of the joints.", "Voluptuous itching; > by scratching.", "Diabetes accompanied by psoriasis."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Chionanthus virginica", "points": ["Weak feeling, < standing or walking about, > sitting or lying down.", "Exceedingly nervous, cannot lie still.", "Frequent urination.", "Bile and sugar in urine.", "Urine very dark."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Aurum Metallicum", "points": ["Erratic ebullitions, venous congestion, orgasm as if blood boiling in all the veins.", "Pains wander, impelling motion, and finally attack the heart.", "Acute mental depression, hopelessness, and loss of love of life.", "Worse: Emotions, mental exertion, night, cloudy weather.", "Better: Cool open air, cold bathing, becoming warm, walking.", "Weary, but cannot rest or sleep.", "Painful retention of urine, with urgent inclination to make water, and pressure on the bladder.", "Turbid, like buttermilk, with thick sediment.", "Painful retention."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Plumbum Metallicum", "points": ["Lead paralysis is chiefly of extensors, forearm or upper limb, from centre to periphery with partial anaesthesia or excessive hyperaesthesia, preceded by pain.", "Symptoms appear slowly, insidiously, progressively, often with violent side effects of very changeable and incoherent character.", "Impulse to stretch with abdominal distress.", "Frequent, ineffectual tenesmus.", "Albuminous; low specific gravity.", "Chronic interstitial nephritis, with great pain in abdomen.", "Urine scanty.", "Tenesmus of bladder. Emission drop by drop."], "kingdom": "Mineral", "category": "Metals", "thermal": ""}, {"name": "Phaseolus nanus", "points": ["Heart symptoms quite pronounced.", "Diabetic urine."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Curare Muscular", "points": ["Paralysis without impairing sensation and consciousness.", "Reflex action diminished.", "Debility of the aged and from loss of fluids.", "Diabetes mellitus.", "Glycosuria with motor paralysis."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Serum anguillae", "points": ["The serum of the eel has a toxic action on the blood, rapidly destroying its globules Secondarily, the liver and the heart are affected, and the alterations observed are those usually present in infectious diseases.", "The presence of albumin and renal elements in the urine.", "Haemoglobinuria, prolonged anuria."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Terebinthinum", "points": ["Selective affinity for bleeding mucous surfaces.", "Tongue: smooth, glossy, red, as if deprived of papillae, or as if glazed.", "Tympanites and urinary symptoms very marked. Inflammation of kidneys.", "Strangury, with bloody urine.", "Intense burning in uterine region.", "Haematuria: blood thoroughly mixed with the urine; sediment, like coffee-grounds; cloudy, smoky, albuminous; profuse, dark or black.", "Scanty, suppressed, odour of violets, painless."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Urea Pura", "points": ["General uneasiness; felt ill, poisoned.", "Albuminuria, diabetes; uraemia.", "Urine thin and of low specific gravity.", "Renal dropsy, with symptoms of general intoxication."], "kingdom": "", "category": "Not stated", "thermal": ""}, {"name": "Crotalus Horridus", "points": ["General disorganization of the blood haemorrhages and jaundice. Blood decomposition, haemorrhages (dark fluid that forms no clots), tendency to carbuncles.", "Dark, bloody urine. Casts.", "Inflamed kidney. Albuminous, dark, scanty.", "Black, thin, offensive, like coffeegrounds.", "Intestinal haemorrhage; blood dark, fluid, non-coagulable.", "Unable to retain anything; violent vomiting of food; bilious vomiting, vomiting of blood."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Conium Maculatum", "points": ["Chilly patient perspires during sleep.", "Desires salt; glandular affection; emotionally closed, flat or hard people,", "Mental dullness or confusion; debility of mind and body; generally, aggravation from suppression of sexual desire; the complaints of conium originates slowly and progressively.", "Muscular weakness, especially of lower extremities. Heavy, weary, paralyzed; trembling; hands unsteady; fingers and toes numb.", "Much difficulty in voiding. It flows and stops again.", "Interrupted discharge.", "Dribbling in old men."], "kingdom": "Plant", "category": "Plant", "thermal": "Chilly"}, {"name": "Anthracinum", "points": ["Terrible burning.", "Induration of cellular tissue, abscess, bubo, and all inflammation of connective tissue in which there exists a purulent focus.", "Haemorrhages, black, thick, tar-like, rapidly decomposing, from any orifice.", "Carbuncle; with horrible burning pains.", "Ulceration, sloughing and intolerable burning.", "Erysipelas."], "kingdom": "Animal", "category": "Animal", "thermal": ""}, {"name": "Aceticum acidum", "points": ["Profound anæmia, with some dropsical symptoms, great debility, frequent fainting, dyspnœa, weak heart, vomiting, profuse urination and sweat.", "Wasting and debility.", "Large quantities of pale urine. Diabetes, with great thirst and debility.", "Emaciation. edema of feet and legs."], "kingdom": "Mineral", "category": "Mineral", "thermal": ""}, {"name": "Calcarea arsenicosa", "points": ["Fleshy women at climacteric, slightest emotion causing palpitation.", "Affections of spleen and mesenteric glands.", "Haemoglobin and red corpuscles are low.", "Anger, anxiety. Desire for company.", "Kidney region sensitive to pressure.", "Albuminuria passes urine every hour."], "kingdom": "Mineral", "category": "Mineral", "thermal": ""}, {"name": "Viscum album", "points": ["Lowered blood pressure.", "Dilated blood vessels but does not act on the centres in the medulla.", "Hypertrophy with valvular insufficiency; pulse small and weak; unable to rest in a reclining position.", "Albuminuria ."], "kingdom": "Plant", "category": "Plant", "thermal": ""}, {"name": "Crataegus oxyacantha", "points": ["Cardiac symptoms with Diabetes.", "Cross, irritable patients with cardiac symptoms.", "Produces giddiness, lowered pulse, and air hunger.", "Apprehensive, despondent. Very nervous and irritable with pain in back of head and neck.", "Excessive perspiration.", "Insomnia of aortic patients.", "Worse, in warm room. Better, fresh air, quiet and rest.", "Heart- Cardiac dropsy. Extreme dyspnoea on least exertion, without much increase of pulse.", "Pain in region of heart and under left clavicle. Heart dilated; first sound weak. Pulse accelerated, irregular, feeble, intermittent.", "All aggravated by exertion or excitement.", "Sustains heart in infectious diseases."], "kingdom": "Plant", "category": "Plant", "thermal": ""}];
   const GROUPS = [
-    ["Plant", "Plant-based", "fa-leaf", "bg-emerald-100 text-emerald-800"],
-    ["Animal", "Animal-based", "fa-paw", "bg-orange-100 text-orange-800"],
-    ["Mineral", "Mineral-based", "fa-gem", "bg-sky-100 text-sky-800"],
-    ["Metals", "Metals and metal salts", "fa-cubes", "bg-slate-200 text-slate-800"],
-    ["Not stated", "Source not stated", "fa-circle-question", "bg-amber-100 text-amber-800"]
+    ["Plant", "Plant-based", "fa-leaf", "bg-emerald-50 text-emerald-700 ring-emerald-200"],
+    ["Animal", "Animal-based", "fa-paw", "bg-orange-50 text-orange-700 ring-orange-200"],
+    ["Mineral", "Mineral-based", "fa-gem", "bg-sky-50 text-sky-700 ring-sky-200"],
+    ["Metals", "Metals and metal salts", "fa-cubes", "bg-slate-100 text-slate-700 ring-slate-200"],
+    ["Not stated", "Source not stated", "fa-circle-question", "bg-amber-50 text-amber-700 ring-amber-200"]
   ];
   const $ = (id) => document.getElementById(id);
   const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
   let category = "";
 
   function card([, , icon, tone], m, q) {
-    const el = make("article", "rounded-xl border border-slate-200 bg-white p-5");
-    const top = make("div", "flex items-start gap-3");
-    const badge = make("span", `grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tone}`);
+    const el = make("article", "group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lift");
+    el.appendChild(make("span", "absolute left-0 top-0 h-full w-1 origin-top scale-y-0 rounded-r-full bg-brand transition-transform duration-300 group-hover:scale-y-100"));
+
+    const top = make("div", "flex items-start gap-3.5");
+    const badge = make("span", `grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 transition-transform duration-300 group-hover:scale-110 ${tone}`);
     badge.appendChild(make("i", `fas ${icon}`));
     const title = make("div", "min-w-0");
-    title.append(make("h3", "font-bold", m.name));
-    if (m.thermal) title.append(make("p", "text-xs text-slate-500", `${m.thermal} patient`));
+    title.append(make("h3", "font-bold tracking-tight text-ink", m.name));
+    if (m.thermal) {
+      const thermalTone = m.thermal === "Hot" ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-indigo-50 text-indigo-700 ring-indigo-200";
+      title.append(make("span", `mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${thermalTone}`, `${m.thermal} patient`));
+    }
     top.append(badge, title);
 
     const list = (points) => {
-      const ul = make("ul", "mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700");
+      const ul = make("ul", "mt-3.5 list-disc space-y-1.5 pl-5 text-sm text-slate-700");
       points.forEach(p => ul.append(make("li", "", p)));
       return ul;
     };
-    // While searching, lead with the matching lines
     const hits = q ? m.points.filter(p => p.toLowerCase().includes(q)) : [];
     const first = hits.length ? hits : m.points.slice(0, 3);
     const rest = m.points.filter(p => !first.includes(p));
     el.append(top, list(first));
     if (rest.length) {
-      const more = make("details", "mt-3");
-      more.append(make("summary", "cursor-pointer text-sm font-semibold text-brand", `${rest.length} more indications`), list(rest));
+      const more = make("details", "mt-3 border-t border-slate-100 pt-2.5");
+      more.append(make("summary", "cursor-pointer text-sm font-semibold text-brand hover:text-teal-700", `${rest.length} more indications`), list(rest));
       el.append(more);
     }
     return el;
@@ -121,8 +181,9 @@
       [m.name, ...m.points].join(" ").toLowerCase().includes(q));
     $("chips").replaceChildren(...[["", "All"], ...GROUPS].map(([key, label]) => {
       const n = key ? found.filter(m => m.category === key).length : found.length;
-      const b = make("button", `rounded-lg border px-3 py-2 text-sm font-semibold ${category === key ? "border-brand bg-brand text-white" : "border-slate-300 bg-white hover:bg-slate-50"}`, `${label} (${n})`);
-      b.setAttribute("aria-pressed", category === key);
+      const active = category === key;
+      const b = make("button", `btn ${active ? "btn-primary" : "btn-plain"}`, `${label} (${n})`);
+      b.setAttribute("aria-pressed", active);
       b.onclick = () => { category = key; render(); };
       return b;
     }));
@@ -131,10 +192,15 @@
       const rows = found.filter(m => m.category === group[0]);
       if (!rows.length) return [];
       total += rows.length;
-      const section = make("section", "");
-      const grid = make("div", "mt-3 grid items-start gap-4 md:grid-cols-2");
+      const section = make("section", "space-y-3");
+      const heading = make("div", "flex items-center justify-between rounded-xl bg-white/80 px-4 py-2.5 ring-1 ring-slate-200/70 backdrop-blur");
+      heading.append(
+        make("h2", "text-sm font-bold uppercase tracking-wider text-ink", group[1]),
+        make("span", "rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-brand ring-1 ring-teal-200", `${rows.length}`)
+      );
+      const grid = make("div", "grid items-start gap-4 md:grid-cols-2");
       grid.append(...rows.map(m => card(group, m, q)));
-      section.append(make("h2", "text-lg font-bold", group[1]), grid);
+      section.append(heading, grid);
       return [section];
     }));
     $("count").textContent = total ? `${total} of ${MEDICINES.length} medicines` : "No matching medicines. Try another word or filter.";
