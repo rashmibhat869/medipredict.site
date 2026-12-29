@@ -1,264 +1,425 @@
 <!DOCTYPE html>
 <html lang="en" class="dark scroll-smooth">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediPredict — Homeopathy Recommendation System</title>
-  <link rel="icon" type="image/png" href="medipredict.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <style>
-    .slide { opacity: 0; transition: opacity .9s ease; }
-    .slide.active { opacity: 1; }
-    .slide img { transition: transform 6s ease; }
-    .slide.active img { transform: scale(1.06); }
-    #modal { visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility .3s; }
-    #modal.open { visibility: visible; opacity: 1; }
-    #modal-card { transform: translateY(32px) scale(.94); transition: transform .45s cubic-bezier(.2,1.3,.4,1); }
-    #modal.open #modal-card { transform: none; }
-    .field { width: 100%; padding: .65rem .9rem; font-size: .875rem; background: #0b0d12; border: 1px solid #27272a; border-radius: .5rem; }
-    .field:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 1px #10b981; }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } html { scroll-behavior: auto; } }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MediPredict — Homeopathy Recommendation System</title>
+<link rel="icon" type="image/png" href="medipredict.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#030712', panel: '#0b0f17', card: '#111621' },
+      keyframes: {
+        fadeUp: { '0%': { opacity: 0, transform: 'translateY(28px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+        blob: { '0%,100%': { transform: 'translate(0,0) scale(1)' }, '50%': { transform: 'translate(40px,-30px) scale(1.2)' } },
+        shimmer: { '0%': { backgroundPosition: '0% 50%' }, '100%': { backgroundPosition: '200% 50%' } },
+        progress: { '0%': { transform: 'scaleX(0)' }, '100%': { transform: 'scaleX(1)' } },
+        shake: { '0%,100%': { transform: 'translateX(0)' }, '20%,60%': { transform: 'translateX(-6px)' }, '40%,80%': { transform: 'translateX(6px)' } },
+        bob: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(6px)' } }
+      },
+      animation: {
+        fadeUp: 'fadeUp .8s cubic-bezier(.16,1,.3,1) both',
+        blob: 'blob 14s ease-in-out infinite',
+        shimmer: 'shimmer 6s linear infinite',
+        progress: 'progress 5s linear forwards',
+        shake: 'shake .4s ease',
+        bob: 'bob 2s ease-in-out infinite'
+      }
+    }
+  }
+}
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  .slide { opacity: 0; visibility: hidden; transition: opacity 1s ease, visibility 1s; }
+  .slide.active { opacity: 1; visibility: visible; }
+  .slide img { transform: scale(1); transition: transform 7s ease-out; }
+  .slide.active img { transform: scale(1.08); }
+  .slide .reveal-text > * { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1); }
+  .slide.active .reveal-text > * { opacity: 1; transform: none; }
+  .slide.active .reveal-text > *:nth-child(1) { transition-delay: .15s; }
+  .slide.active .reveal-text > *:nth-child(2) { transition-delay: .3s; }
+  .slide.active .reveal-text > *:nth-child(3) { transition-delay: .45s; }
+  .reveal { opacity: 0; transform: translateY(32px); transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  #modal { visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility .3s; }
+  #modal.open { visibility: visible; opacity: 1; }
+  #modal-card { transform: translateY(36px) scale(.94); transition: transform .5s cubic-bezier(.2,1.3,.4,1); }
+  #modal.open #modal-card { transform: none; }
+  .field { width: 100%; padding: .75rem 1rem; font-size: .875rem; color: #f4f4f5; background: rgba(3,7,18,.7); border: 1px solid #27303f; border-radius: .75rem; transition: border-color .25s, box-shadow .25s, background .25s; }
+  .field::placeholder { color: #566074; }
+  .field:hover { border-color: #3a4558; }
+  .field:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 4px rgba(16,185,129,.15); background: rgba(3,7,18,.95); }
+  .grid-bg { background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%); }
+  ::selection { background: rgba(16,185,129,.35); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } .reveal, .slide .reveal-text > * { opacity: 1; transform: none; } }
+</style>
 </head>
-<body class="bg-[#030712] text-zinc-100 antialiased">
+<body class="bg-ink text-zinc-100 antialiased font-sans selection:text-white">
 
-  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#030712]/85 backdrop-blur">
-    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-      <a href="#home" class="flex items-center gap-2.5 font-semibold">
-        <img src="medipredict.png" alt="" class="h-7 w-7 object-contain" onerror="this.remove()" />
-        MediPredict
-      </a>
-      <nav class="hidden md:flex gap-8 text-sm text-zinc-400">
-        <a href="#home" class="hover:text-emerald-400">Home</a>
-        <a href="#features" class="hover:text-emerald-400">Features</a>
-        <a href="#about" class="hover:text-emerald-400">About</a>
-        <a href="#contact" class="hover:text-emerald-400">Contact</a>
-      </nav>
-      <button data-login class="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-semibold px-4 py-2"><span class="login-text">Doctor login</span></button>
-    </div>
-  </header>
-
-  <section id="home" class="relative h-[78vh] min-h-[460px] overflow-hidden" aria-roledescription="carousel">
-    <div id="slides"></div>
-    <button id="prev" aria-label="Previous slide" class="hidden sm:block absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-black/40 hover:bg-black/70"><i class="fas fa-chevron-left"></i></button>
-    <button id="next" aria-label="Next slide" class="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-black/40 hover:bg-black/70"><i class="fas fa-chevron-right"></i></button>
-    <div id="dots" class="absolute bottom-5 inset-x-0 flex justify-center gap-2"></div>
-  </section>
-
-  <section id="features" class="max-w-6xl mx-auto px-5 py-20 scroll-mt-16">
-    <h2 class="text-3xl font-semibold tracking-tight mb-10">How the system helps your clinic</h2>
-    <div class="grid md:grid-cols-3 gap-10">
-      <div class="border-t-2 border-emerald-500 pt-5">
-        <h3 class="font-semibold mb-2"><i class="fas fa-notes-medical text-emerald-400 mr-2"></i>Case taking</h3>
-        <p class="text-sm text-zinc-400 leading-relaxed">Record symptoms and diabetes history in a structured homeopathic case sheet.</p>
-      </div>
-      <div class="border-t-2 border-emerald-500 pt-5">
-        <h3 class="font-semibold mb-2"><i class="fas fa-mortar-pestle text-emerald-400 mr-2"></i>Remedy recommendations</h3>
-        <p class="text-sm text-zinc-400 leading-relaxed">Get suggested remedy categories from the case details, for the doctor to review.</p>
-      </div>
-      <div class="border-t-2 border-emerald-500 pt-5">
-        <h3 class="font-semibold mb-2"><i class="fas fa-user-doctor text-emerald-400 mr-2"></i>Doctor profiles</h3>
-        <p class="text-sm text-zinc-400 leading-relaxed">Manage clinic doctors, each with their own sign-in.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="about" class="bg-[#0b0d12] border-y border-zinc-800/80 scroll-mt-16">
-    <div class="max-w-6xl mx-auto px-5 py-20 grid md:grid-cols-2 gap-10">
-      <h2 class="text-3xl font-semibold tracking-tight">About MediPredict</h2>
-      <div class="space-y-4 text-zinc-400 leading-relaxed">
-        <p>MediPredict is a homeopathy-based recommendation system for diabetes case management. It organises case details and suggests remedy categories to qualified doctors.</p>
-        <p>Suggestions are a support tool only. Scientific evidence does not show that homeopathy controls blood sugar. Patients must not stop or change insulin or other diabetes medicines without their medical doctor.</p>
-        <p>Access is limited to authorised doctors with a linked clinic profile.</p>
-      </div>
-    </div>
-  </section>
-
-  <footer id="contact" class="max-w-6xl mx-auto px-5 py-12 text-sm text-zinc-500">
-    <div class="grid sm:grid-cols-3 gap-8">
-      <div>
-        <p class="text-zinc-100 font-semibold mb-2">MediPredict</p>
-        <p>Homeopathy recommendation system.</p>
-      </div>
-      <div class="flex flex-col gap-2">
-        <a href="#features" class="hover:text-emerald-400">Features</a>
-        <a href="#about" class="hover:text-emerald-400">About</a>
-      </div>
-      <p>To request access, contact your clinic administrator.</p>
-    </div>
-    <p class="border-t border-zinc-800/80 mt-10 pt-6">&copy; <span id="year"></span> MediPredict. All rights reserved.</p>
-  </footer>
-
-  <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div id="modal-card" class="relative w-full max-w-sm max-h-full overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111318] p-7 shadow-2xl shadow-emerald-500/10">
-      <button id="close" type="button" aria-label="Close" class="absolute top-4 right-4 text-zinc-500 hover:text-zinc-200"><i class="fas fa-xmark"></i></button>
-      <h2 id="modal-title" class="text-2xl font-semibold">Sign in</h2>
-      <p class="text-sm text-zinc-400 mt-1 mb-6">Enter your doctor credentials to continue.</p>
-      <div id="error-box" role="alert" class="hidden mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"></div>
-      <form id="login-form" class="space-y-4" novalidate>
-        <label class="block text-xs font-medium text-zinc-300">Email
-          <input type="email" id="email" autocomplete="email" placeholder="doctor@clinic.com" class="field mt-1.5" />
-        </label>
-        <label class="block text-xs font-medium text-zinc-300">Password
-          <span class="relative block mt-1.5">
-            <input type="password" id="password" autocomplete="current-password" placeholder="Enter password" class="field pr-10" />
-            <button type="button" id="toggle-password" aria-label="Show or hide password" class="absolute inset-y-0 right-0 px-3 text-zinc-500"><i class="fas fa-eye"></i></button>
-          </span>
-        </label>
-        <button type="submit" id="submit-btn" class="w-full py-2.5 rounded-lg text-sm font-semibold text-zinc-950 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60">Sign in</button>
-      </form>
-      <p class="mt-5 text-xs text-zinc-500">Authorized doctors only. Contact your clinic administrator to request access.</p>
+<header id="header" class="fixed inset-x-0 top-0 z-30 border-b border-transparent transition-all duration-300">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+    <a href="#home" class="flex items-center gap-2.5 font-bold tracking-tight text-lg group">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 shadow-lg shadow-emerald-500/30 transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105">
+        <img src="medipredict.png" alt="" class="h-5 w-5 object-contain" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'fas fa-leaf text-white text-sm'}))" />
+      </span>
+      MediPredict
+    </a>
+    <nav class="hidden md:flex items-center gap-1 text-sm text-zinc-300">
+      <a href="#home" class="nav-link relative px-4 py-2 rounded-lg transition-colors hover:text-white hover:bg-white/5">Home</a>
+      <a href="#features" class="nav-link relative px-4 py-2 rounded-lg transition-colors hover:text-white hover:bg-white/5">Features</a>
+      <a href="#about" class="nav-link relative px-4 py-2 rounded-lg transition-colors hover:text-white hover:bg-white/5">About</a>
+      <a href="#contact" class="nav-link relative px-4 py-2 rounded-lg transition-colors hover:text-white hover:bg-white/5">Contact</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <button data-login class="group relative overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-zinc-950 text-sm font-semibold px-5 py-2.5 shadow-lg shadow-emerald-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-emerald-500/40 active:translate-y-0 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40">
+        <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
+        <span class="relative flex items-center gap-2"><i class="fas fa-user-doctor text-xs"></i><span class="login-text">Doctor login</span></span>
+      </button>
+      <button id="menu-btn" aria-label="Menu" class="md:hidden grid h-10 w-10 place-items-center rounded-xl border border-zinc-800 bg-white/5 transition-colors hover:bg-white/10"><i class="fas fa-bars"></i></button>
     </div>
   </div>
+  <div id="mobile-menu" class="md:hidden grid grid-rows-[0fr] transition-all duration-300 bg-ink/95 backdrop-blur-xl">
+    <div class="overflow-hidden">
+      <nav class="px-5 pb-4 flex flex-col text-sm text-zinc-300">
+        <a href="#home" class="py-3 border-t border-zinc-800/70 hover:text-emerald-400">Home</a>
+        <a href="#features" class="py-3 border-t border-zinc-800/70 hover:text-emerald-400">Features</a>
+        <a href="#about" class="py-3 border-t border-zinc-800/70 hover:text-emerald-400">About</a>
+        <a href="#contact" class="py-3 border-t border-zinc-800/70 hover:text-emerald-400">Contact</a>
+      </nav>
+    </div>
+  </div>
+</header>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
+<section id="home" class="relative h-[100svh] min-h-[560px] overflow-hidden" aria-roledescription="carousel">
+  <div id="slides"></div>
+  <div class="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/60 pointer-events-none"></div>
+  <div class="absolute -left-24 top-1/4 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl animate-blob pointer-events-none"></div>
+  <div class="absolute -right-24 bottom-1/4 h-80 w-80 rounded-full bg-teal-400/10 blur-3xl animate-blob [animation-delay:-7s] pointer-events-none"></div>
 
-    const slides = [
-      { img: "https://images.unsplash.com/photo-1725267882596-2d08e560b250?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "Homeopathy recommendation system", text: "Helping doctors shortlist remedy categories from structured diabetes case records." },
-      { img: "https://images.unsplash.com/photo-1564316911608-6b51e3a3cf3d?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "Every case, recorded clearly", text: "Capture symptoms and patient history in one consistent format." },
-      { img: "https://images.unsplash.com/photo-1768198566219-17af2152bdfb?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "A whole-patient view", text: "Review history and symptoms together before choosing a remedy." },
-      { img: "https://images.unsplash.com/photo-1512867957657-38dbae50a35b?fm=jpg&q=75&w=1600&auto=format&fit=crop", title: "The doctor decides", text: "Recommendations support your judgement and never replace it." }
-    ];
+  <div class="absolute bottom-24 left-0 right-0 max-w-6xl mx-auto px-6 sm:px-16 flex flex-wrap gap-3 z-10">
+    <button data-login class="group rounded-xl bg-white text-zinc-950 text-sm font-semibold px-6 py-3 shadow-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-emerald-300 active:scale-95">
+      <span class="flex items-center gap-2">Get started <i class="fas fa-arrow-right text-xs transition-transform duration-300 group-hover:translate-x-1"></i></span>
+    </button>
+    <a href="#features" class="rounded-xl border border-white/20 bg-white/5 backdrop-blur text-sm font-semibold px-6 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:border-white/40 active:scale-95">Explore features</a>
+  </div>
 
-    $("slides").innerHTML = slides.map((s) => `
-      <div class="slide absolute inset-0 bg-gradient-to-br from-emerald-900 via-[#0b0d12] to-[#030712]">
-        <img src="${s.img}" alt="" class="absolute inset-0 h-full w-full object-cover" onerror="this.remove()" />
-        <div class="absolute inset-0 bg-gradient-to-r from-black/80 to-black/20"></div>
-        <div class="relative h-full max-w-6xl mx-auto px-6 sm:px-16 flex flex-col justify-center">
-          <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight max-w-2xl leading-tight">${s.title}</h1>
-          <p class="mt-4 text-zinc-300 max-w-md">${s.text}</p>
+  <button id="prev" aria-label="Previous slide" class="hidden sm:grid place-items-center absolute left-5 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full border border-white/10 bg-black/30 backdrop-blur transition-all duration-300 hover:bg-emerald-500 hover:text-zinc-950 hover:scale-110 active:scale-95 z-10"><i class="fas fa-chevron-left"></i></button>
+  <button id="next" aria-label="Next slide" class="hidden sm:grid place-items-center absolute right-5 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full border border-white/10 bg-black/30 backdrop-blur transition-all duration-300 hover:bg-emerald-500 hover:text-zinc-950 hover:scale-110 active:scale-95 z-10"><i class="fas fa-chevron-right"></i></button>
+
+  <div id="dots" class="absolute bottom-8 inset-x-0 flex justify-center gap-2 z-10"></div>
+  <a href="#features" aria-label="Scroll down" class="hidden md:grid absolute bottom-6 right-8 h-10 w-10 place-items-center rounded-full border border-white/15 text-zinc-300 animate-bob z-10 hover:text-emerald-400"><i class="fas fa-arrow-down text-xs"></i></a>
+</section>
+
+<section id="features" class="relative max-w-6xl mx-auto px-5 py-28 scroll-mt-16">
+  <div class="reveal max-w-2xl">
+    <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300"><i class="fas fa-sparkles"></i>Features</span>
+    <h2 class="mt-5 text-4xl sm:text-5xl font-bold tracking-tight leading-tight">How the system helps <span class="bg-gradient-to-r from-emerald-300 via-teal-300 to-emerald-300 bg-[length:200%_auto] bg-clip-text text-transparent animate-shimmer">your clinic</span></h2>
+  </div>
+
+  <div class="mt-14 grid md:grid-cols-3 gap-6">
+    <article class="reveal group relative overflow-hidden rounded-2xl border border-zinc-800 bg-card p-7 transition-all duration-500 hover:-translate-y-2 hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-500/10">
+      <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/10 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:bg-emerald-500/20"></div>
+      <div class="relative grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-zinc-950 shadow-lg shadow-emerald-500/30 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110"><i class="fas fa-notes-medical text-lg"></i></div>
+      <h3 class="relative mt-6 text-lg font-semibold">Case taking</h3>
+      <p class="relative mt-2 text-sm text-zinc-400 leading-relaxed">Record symptoms and diabetes history in a structured homeopathic case sheet.</p>
+      <span class="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-gradient-to-r from-emerald-400 to-teal-400 transition-transform duration-500 group-hover:scale-x-100"></span>
+    </article>
+
+    <article class="reveal [transition-delay:120ms] group relative overflow-hidden rounded-2xl border border-zinc-800 bg-card p-7 transition-all duration-500 hover:-translate-y-2 hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-500/10">
+      <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/10 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:bg-emerald-500/20"></div>
+      <div class="relative grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-zinc-950 shadow-lg shadow-emerald-500/30 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110"><i class="fas fa-mortar-pestle text-lg"></i></div>
+      <h3 class="relative mt-6 text-lg font-semibold">Remedy recommendations</h3>
+      <p class="relative mt-2 text-sm text-zinc-400 leading-relaxed">Get suggested remedy categories from the case details, for the doctor to review.</p>
+      <span class="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-gradient-to-r from-emerald-400 to-teal-400 transition-transform duration-500 group-hover:scale-x-100"></span>
+    </article>
+
+    <article class="reveal [transition-delay:240ms] group relative overflow-hidden rounded-2xl border border-zinc-800 bg-card p-7 transition-all duration-500 hover:-translate-y-2 hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-500/10">
+      <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/10 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:bg-emerald-500/20"></div>
+      <div class="relative grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-zinc-950 shadow-lg shadow-emerald-500/30 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110"><i class="fas fa-user-doctor text-lg"></i></div>
+      <h3 class="relative mt-6 text-lg font-semibold">Doctor profiles</h3>
+      <p class="relative mt-2 text-sm text-zinc-400 leading-relaxed">Manage clinic doctors, each with their own sign-in.</p>
+      <span class="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-gradient-to-r from-emerald-400 to-teal-400 transition-transform duration-500 group-hover:scale-x-100"></span>
+    </article>
+  </div>
+</section>
+
+<section id="about" class="relative bg-panel border-y border-zinc-800/80 scroll-mt-16 overflow-hidden">
+  <div class="grid-bg absolute inset-0 opacity-60"></div>
+  <div class="relative max-w-6xl mx-auto px-5 py-28 grid md:grid-cols-5 gap-12">
+    <div class="reveal md:col-span-2">
+      <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300"><i class="fas fa-circle-info"></i>About</span>
+      <h2 class="mt-5 text-4xl font-bold tracking-tight leading-tight">About MediPredict</h2>
+      <div class="mt-8 flex items-center gap-3 text-sm text-zinc-400"><span class="h-px w-12 bg-emerald-500"></span>Built for qualified doctors</div>
+    </div>
+    <div class="reveal md:col-span-3 space-y-5 text-zinc-400 leading-relaxed [transition-delay:150ms]">
+      <p>MediPredict is a homeopathy-based recommendation system for diabetes case management. It organises case details and suggests remedy categories to qualified doctors.</p>
+      <div class="flex gap-4 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5">
+        <i class="fas fa-triangle-exclamation mt-1 text-amber-400"></i>
+        <p class="text-zinc-300">Suggestions are a support tool only. Scientific evidence does not show that homeopathy controls blood sugar. Patients must not stop or change insulin or other diabetes medicines without their medical doctor.</p>
+      </div>
+      <p>Access is limited to authorised doctors with a linked clinic profile.</p>
+    </div>
+  </div>
+</section>
+
+<footer id="contact" class="relative max-w-6xl mx-auto px-5 pt-20 pb-10 text-sm text-zinc-500 scroll-mt-16">
+  <div class="reveal grid sm:grid-cols-3 gap-10">
+    <div>
+      <p class="flex items-center gap-2.5 text-zinc-100 font-bold text-lg mb-3"><span class="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600"><i class="fas fa-leaf text-white text-xs"></i></span>MediPredict</p>
+      <p class="leading-relaxed">Homeopathy recommendation system.</p>
+    </div>
+    <div class="flex flex-col gap-3">
+      <p class="text-zinc-200 font-semibold">Explore</p>
+      <a href="#features" class="w-fit transition-all hover:text-emerald-400 hover:translate-x-1">Features</a>
+      <a href="#about" class="w-fit transition-all hover:text-emerald-400 hover:translate-x-1">About</a>
+    </div>
+    <div class="flex flex-col gap-3">
+      <p class="text-zinc-200 font-semibold">Access</p>
+      <p class="leading-relaxed">To request access, contact your clinic administrator.</p>
+    </div>
+  </div>
+  <p class="border-t border-zinc-800/80 mt-14 pt-6">&copy; <span id="year"></span> MediPredict. All rights reserved.</p>
+</footer>
+
+<div id="modal" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/70 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div id="modal-card" class="relative w-full max-w-md max-h-full overflow-y-auto rounded-3xl border border-zinc-800 bg-gradient-to-b from-card to-panel p-8 shadow-2xl shadow-emerald-500/10">
+    <div class="absolute -top-20 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
+    <button id="close" type="button" aria-label="Close" class="absolute top-5 right-5 grid h-9 w-9 place-items-center rounded-full text-zinc-500 transition-all duration-300 hover:bg-white/10 hover:text-white hover:rotate-90"><i class="fas fa-xmark"></i></button>
+    <div class="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 shadow-lg shadow-emerald-500/30"><i class="fas fa-user-doctor text-xl text-zinc-950"></i></div>
+    <h2 id="modal-title" class="relative mt-6 text-2xl font-bold tracking-tight">Sign in</h2>
+    <p class="relative text-sm text-zinc-400 mt-1.5 mb-6">Enter your doctor credentials to continue.</p>
+    <div id="error-box" role="alert" class="hidden mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"></div>
+    <form id="login-form" class="relative space-y-5" novalidate>
+      <label class="block text-xs font-medium text-zinc-300">Email
+        <span class="relative block mt-2">
+          <i class="fas fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600"></i>
+          <input type="email" id="email" autocomplete="email" placeholder="doctor@clinic.com" class="field !pl-11" />
+        </span>
+      </label>
+      <label class="block text-xs font-medium text-zinc-300">Password
+        <span class="relative block mt-2">
+          <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600"></i>
+          <input type="password" id="password" autocomplete="current-password" placeholder="Enter password" class="field !pl-11 !pr-11" />
+          <button type="button" id="toggle-password" aria-label="Show or hide password" class="absolute inset-y-0 right-0 px-4 text-zinc-500 transition-colors hover:text-emerald-400"><i class="fas fa-eye"></i></button>
+        </span>
+      </label>
+      <button type="submit" id="submit-btn" class="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-emerald-500/40 active:translate-y-0 active:scale-[.98] disabled:opacity-60 disabled:pointer-events-none">Sign in</button>
+    </form>
+    <p class="relative mt-6 flex items-start gap-2 text-xs text-zinc-500"><i class="fas fa-shield-halved mt-0.5 text-emerald-500/70"></i>Authorized doctors only. Contact your clinic administrator to request access.</p>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const slides = [
+    { img: "https://images.unsplash.com/photo-1725267882596-2d08e560b250?fm=jpg&q=75&w=1600&auto=format&fit=crop", tag: "MediPredict", title: "Homeopathy recommendation system", text: "Helping doctors shortlist remedy categories from structured diabetes case records." },
+    { img: "https://images.unsplash.com/photo-1564316911608-6b51e3a3cf3d?fm=jpg&q=75&w=1600&auto=format&fit=crop", tag: "Case taking", title: "Every case, recorded clearly", text: "Capture symptoms and patient history in one consistent format." },
+    { img: "https://images.unsplash.com/photo-1768198566219-17af2152bdfb?fm=jpg&q=75&w=1600&auto=format&fit=crop", tag: "Patient overview", title: "A whole-patient view", text: "Review history and symptoms together before choosing a remedy." },
+    { img: "https://images.unsplash.com/photo-1512867957657-38dbae50a35b?fm=jpg&q=75&w=1600&auto=format&fit=crop", tag: "Doctor first", title: "The doctor decides", text: "Recommendations support your judgement and never replace it." }
+  ];
+
+  $("slides").innerHTML = slides.map((s) => `
+    <div class="slide absolute inset-0 bg-gradient-to-br from-emerald-900 via-panel to-ink">
+      <img src="${s.img}" alt="" class="absolute inset-0 h-full w-full object-cover" onerror="this.remove()" />
+      <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/10"></div>
+      <div class="relative h-full max-w-6xl mx-auto px-6 sm:px-16 flex flex-col justify-center pb-16">
+        <div class="reveal-text">
+          <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1 text-xs font-semibold text-emerald-300 backdrop-blur"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>${s.tag}</span>
+          <h1 class="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight max-w-3xl leading-[1.05]">${s.title}</h1>
+          <p class="mt-5 text-base sm:text-lg text-zinc-300 max-w-lg leading-relaxed">${s.text}</p>
         </div>
-      </div>`).join("");
+      </div>
+    </div>`).join("");
 
-    $("dots").innerHTML = slides.map((_, i) => `<button aria-label="Slide ${i + 1}" class="h-2 rounded-full transition-all"></button>`).join("");
+  $("dots").innerHTML = slides.map((_, i) => `<button aria-label="Slide ${i + 1}" class="relative h-1.5 overflow-hidden rounded-full transition-all duration-500"><span class="absolute inset-0 origin-left scale-x-0 bg-emerald-400"></span></button>`).join("");
 
-    const items = [...$("slides").children];
-    const dots = [...$("dots").children];
-    let current = 0;
-    let timer;
+  const items = [...$("slides").children];
+  const dots = [...$("dots").children];
+  let current = 0;
+  let timer;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function show(n) {
-      current = (n + items.length) % items.length;
-      items.forEach((el, i) => el.classList.toggle("active", i === current));
-      dots.forEach((d, i) => d.className = "h-2 rounded-full transition-all " + (i === current ? "w-7 bg-emerald-400" : "w-2 bg-zinc-500"));
-      clearInterval(timer);
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        timer = setInterval(() => show(current + 1), 5000);
-      }
-    }
-
-    dots.forEach((d, i) => d.addEventListener("click", () => show(i)));
-    $("prev").addEventListener("click", () => show(current - 1));
-    $("next").addEventListener("click", () => show(current + 1));
-    show(0);
-    $("year").textContent = new Date().getFullYear();
-
-    let loggedIn = false;
-    let opener;
-
-    function openModal(btn) {
-      if (loggedIn) {
-        window.location.href = "dashboard.html";
-        return;
-      }
-      opener = btn;
-      $("modal").classList.add("open");
-      document.body.style.overflow = "hidden";
-      setTimeout(() => $("email").focus(), 100);
-    }
-
-    function closeModal() {
-      $("modal").classList.remove("open");
-      document.body.style.overflow = "";
-      $("error-box").classList.add("hidden");
-      opener?.focus();
-    }
-
-    document.querySelectorAll("[data-login]").forEach((b) => b.addEventListener("click", () => openModal(b)));
-    $("close").addEventListener("click", closeModal);
-    $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
-
-    document.addEventListener("keydown", (e) => {
-      if (!$("modal").classList.contains("open")) return;
-      if (e.key === "Escape") closeModal();
-      if (e.key === "Tab") {
-        const els = [...$("modal").querySelectorAll("button:not(:disabled), input")];
-        const first = els[0];
-        const last = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
+  function show(n) {
+    current = (n + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle("active", i === current));
+    dots.forEach((d, i) => {
+      const bar = d.firstElementChild;
+      d.className = "relative h-1.5 overflow-hidden rounded-full transition-all duration-500 " + (i === current ? "w-12 bg-white/25" : "w-6 bg-white/25 hover:bg-white/50");
+      bar.classList.remove("animate-progress");
+      bar.style.transform = i === current && reduced ? "scaleX(1)" : "";
+      void bar.offsetWidth;
+      if (i === current && !reduced) bar.classList.add("animate-progress");
     });
+    clearInterval(timer);
+    if (!reduced) timer = setInterval(() => show(current + 1), 5000);
+  }
 
-    $("toggle-password").addEventListener("click", () => {
-      const hidden = $("password").type === "password";
-      $("password").type = hidden ? "text" : "password";
-      $("toggle-password").firstElementChild.className = hidden ? "fas fa-eye-slash" : "fas fa-eye";
+  dots.forEach((d, i) => d.addEventListener("click", () => show(i)));
+  $("prev").addEventListener("click", () => show(current - 1));
+  $("next").addEventListener("click", () => show(current + 1));
+  show(0);
+  $("year").textContent = new Date().getFullYear();
+
+  const header = $("header");
+  function onScroll() {
+    const scrolled = window.scrollY > 24;
+    header.classList.toggle("bg-ink/80", scrolled);
+    header.classList.toggle("backdrop-blur-xl", scrolled);
+    header.classList.toggle("border-zinc-800/80", scrolled);
+    header.classList.toggle("border-transparent", !scrolled);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  const menu = $("mobile-menu");
+  $("menu-btn").addEventListener("click", () => {
+    const open = menu.classList.toggle("grid-rows-[1fr]");
+    menu.classList.toggle("grid-rows-[0fr]", !open);
+    $("menu-btn").firstElementChild.className = open ? "fas fa-xmark" : "fas fa-bars";
+  });
+  menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => {
+    menu.classList.remove("grid-rows-[1fr]");
+    menu.classList.add("grid-rows-[0fr]");
+    $("menu-btn").firstElementChild.className = "fas fa-bars";
+  }));
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+  const links = [...document.querySelectorAll(".nav-link")];
+  const sections = links.map((l) => document.querySelector(l.getAttribute("href")));
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      links.forEach((l) => {
+        const active = l.getAttribute("href") === "#" + en.target.id;
+        l.classList.toggle("text-emerald-400", active);
+        l.classList.toggle("bg-white/5", active);
+      });
     });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  sections.forEach((s) => s && spy.observe(s));
 
-    function showError(msg) {
-      $("error-box").textContent = msg;
-      $("error-box").classList.remove("hidden");
+  let loggedIn = false;
+  let opener;
+
+  function openModal(btn) {
+    if (loggedIn) {
+      window.location.href = "dashboard.html";
+      return;
+    }
+    opener = btn;
+    $("modal").classList.add("open");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => $("email").focus(), 100);
+  }
+
+  function closeModal() {
+    $("modal").classList.remove("open");
+    document.body.style.overflow = "";
+    $("error-box").classList.add("hidden");
+    opener?.focus();
+  }
+
+  document.querySelectorAll("[data-login]").forEach((b) => b.addEventListener("click", () => openModal(b)));
+  $("close").addEventListener("click", closeModal);
+  $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (!$("modal").classList.contains("open")) return;
+    if (e.key === "Escape") closeModal();
+    if (e.key === "Tab") {
+      const els = [...$("modal").querySelectorAll("button:not(:disabled), input")];
+      const first = els[0];
+      const last = els[els.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  $("toggle-password").addEventListener("click", () => {
+    const hidden = $("password").type === "password";
+    $("password").type = hidden ? "text" : "password";
+    $("toggle-password").firstElementChild.className = hidden ? "fas fa-eye-slash" : "fas fa-eye";
+  });
+
+  function showError(msg) {
+    const box = $("error-box");
+    box.innerHTML = '<i class="fas fa-circle-exclamation mr-2"></i>';
+    box.append(document.createTextNode(msg));
+    box.classList.remove("hidden");
+    box.classList.remove("animate-shake");
+    void box.offsetWidth;
+    box.classList.add("animate-shake");
+  }
+
+  function setLoading(on) {
+    $("submit-btn").disabled = on;
+    $("submit-btn").innerHTML = on ? '<i class="fas fa-circle-notch fa-spin mr-2"></i>Signing in...' : "Sign in";
+  }
+
+  (async () => {
+    const auth = await getCurrentDoctor();
+    if (auth) {
+      loggedIn = true;
+      document.querySelectorAll(".login-text").forEach((el) => el.textContent = "Open dashboard");
+    }
+  })();
+
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("error-box").classList.add("hidden");
+
+    const email = $("email").value.trim();
+    const password = $("password").value;
+
+    if (!email || !password) {
+      showError("Enter both email and password.");
+      return;
     }
 
-    function setLoading(on) {
-      $("submit-btn").disabled = on;
-      $("submit-btn").innerHTML = on ? '<i class="fas fa-circle-notch fa-spin mr-2"></i>Signing in...' : "Sign in";
-    }
+    setLoading(true);
 
-    (async () => {
-      const auth = await getCurrentDoctor();
-      if (auth) {
-        loggedIn = true;
-        document.querySelector(".login-text").textContent = "Open dashboard";
-      }
-    })();
-
-    $("login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      $("error-box").classList.add("hidden");
-
-      const email = $("email").value.trim();
-      const password = $("password").value;
-
-      if (!email || !password) {
-        showError("Enter both email and password.");
-        return;
-      }
-
-      setLoading(true);
-
-      try {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
-        if (error || !data.user) {
-          showError("Invalid email or password.");
-          setLoading(false);
-          return;
-        }
-
-        const { data: doctor, error: docError } = await sb
-          .from("doctors")
-          .select("doctor_id")
-          .eq("auth_user_id", data.user.id)
-          .single();
-
-        if (docError || !doctor) {
-          await sb.auth.signOut();
-          showError("No doctor profile is linked to this account.");
-          setLoading(false);
-          return;
-        }
-
-        window.location.replace("dashboard.html");
-      } catch (err) {
-        showError("Could not sign in. Check your connection and try again.");
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error || !data.user) {
+        showError("Invalid email or password.");
         setLoading(false);
+        return;
       }
-    });
-  </script>
+
+      const { data: doctor, error: docError } = await sb
+        .from("doctors")
+        .select("doctor_id")
+        .eq("auth_user_id", data.user.id)
+        .single();
+
+      if (docError || !doctor) {
+        await sb.auth.signOut();
+        showError("No doctor profile is linked to this account.");
+        setLoading(false);
+        return;
+      }
+
+      window.location.replace("dashboard.html");
+    } catch (err) {
+      showError("Could not sign in. Check your connection and try again.");
+      setLoading(false);
+    }
+  });
+</script>
 </body>
 </html>
