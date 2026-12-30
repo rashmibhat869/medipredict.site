@@ -150,13 +150,13 @@ tailwind.config = {
         </div>
         <span class="relative block w-full sm:w-80">
           <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-          <input id="search-input" type="search" aria-label="Search patients" placeholder="Search ID, patient or remedy" class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm shadow-sm transition-all duration-300 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
+          <input id="search-input" type="search" aria-label="Search patients" placeholder="Search loaded group by ID, name or remedy" class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm shadow-sm transition-all duration-300 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
         </span>
       </div>
     </section>
 
-    <section class="animate-fadeUp [animation-delay:200ms]">
-      <div class="row-grid col-head mb-3 hidden rounded-xl bg-white/70 px-5 py-3 ring-1 ring-slate-200/70 backdrop-blur xl:grid">
+    <section class="animate-fadeUp space-y-4 [animation-delay:200ms]">
+      <div class="row-grid col-head hidden rounded-xl bg-white/70 px-5 py-3 ring-1 ring-slate-200/70 backdrop-blur xl:grid">
         <span>ID</span>
         <span>Name</span>
         <span>Age</span>
@@ -171,6 +171,11 @@ tailwind.config = {
           <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:150ms]"></div>
           <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:300ms]"></div>
         </div>
+      </div>
+
+      <div id="group-bar" class="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft sm:px-5">
+        <p id="group-info" class="text-xs font-medium text-slate-500"></p>
+        <div id="group-buttons" class="flex flex-wrap gap-2"></div>
       </div>
     </section>
   </main>
@@ -224,7 +229,8 @@ tailwind.config = {
     window.escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  const PAGE_SIZE = 1000;
+  const GROUP_SIZE = 500;
+  const PATIENT_COLUMNS = "id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified";
   const FLASK_API_URL = "https://medipredict.site/my_flask_app/predict";
   const medicineData = {
     "Plant-based": ["Gymnema sylvestre", "Bitter Melon", "Fenugreek", "Cinnamon", "Aloe Vera", "Berberine"],
@@ -250,7 +256,7 @@ tailwind.config = {
   const isVerified = (p) => Number(p.prediction_verified) === 1;
   const yes = (v) => [1, "1", "Yes", "yes", true].includes(v) ? 1 : 0;
 
-  let auth = null, patients = [], totalCount = null, filter = "all", current = null, prediction = null, pending = null, requestId = 0;
+  let auth = null, patients = [], totalCount = 0, activeGroup = 0, loadingGroup = false, filter = "all", current = null, prediction = null, pending = null, requestId = 0;
 
   function renderSkeletonList() {
     $("list").innerHTML = `
@@ -259,6 +265,38 @@ tailwind.config = {
         <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:150ms]"></div>
         <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:300ms]"></div>
       </div>`;
+  }
+
+  function renderGroupButtons() {
+    const bar = $("group-bar");
+    const container = $("group-buttons");
+    const totalGroups = Math.ceil(totalCount / GROUP_SIZE);
+
+    if (totalGroups <= 1) {
+      bar.classList.add("hidden");
+      bar.classList.remove("flex");
+      return;
+    }
+
+    bar.classList.remove("hidden");
+    bar.classList.add("flex");
+
+    const start = activeGroup * GROUP_SIZE + 1;
+    const end = Math.min((activeGroup + 1) * GROUP_SIZE, totalCount);
+    $("group-info").textContent = `Showing group ${start}–${end} of ${totalCount} total patients`;
+
+    container.innerHTML = "";
+    for (let g = 0; g < totalGroups; g++) {
+      const gStart = g * GROUP_SIZE + 1;
+      const gEnd = Math.min((g + 1) * GROUP_SIZE, totalCount);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.disabled = loadingGroup;
+      btn.className = `btn ${g === activeGroup ? "btn-primary" : "btn-plain"}`;
+      btn.textContent = `${gStart}–${gEnd}`;
+      btn.addEventListener("click", () => loadGroup(g));
+      container.appendChild(btn);
+    }
   }
 
   function filtered() {
@@ -270,7 +308,7 @@ tailwind.config = {
 
   function render() {
     const countEl = $("patient-count");
-    countEl.textContent = totalCount ?? patients.length;
+    countEl.textContent = totalCount;
     countEl.classList.remove("skel");
 
     document.querySelectorAll(".filter-btn").forEach(b => {
@@ -278,12 +316,14 @@ tailwind.config = {
       b.className = `filter-btn btn ${on ? "btn-primary" : "btn-plain"}`;
       b.setAttribute("aria-pressed", on);
     });
+    renderGroupButtons();
+
     const list = $("list"), rows = filtered();
     if (!rows.length) {
       list.innerHTML = `
         <div class="grid place-items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
           <span class="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><i class="fas fa-folder-open text-xl"></i></span>
-          <p class="mt-4 text-sm text-slate-500">${patients.length ? "No matching patients. Try another search or type." : "No patients yet. Add your first patient."}</p>
+          <p class="mt-4 text-sm text-slate-500">${patients.length ? "No matching patients in this group. Try another search, type, or group." : "No patients yet. Add your first patient."}</p>
         </div>`;
       return;
     }
@@ -293,7 +333,7 @@ tailwind.config = {
       const initial = escapeHtml((p.name || "?").trim().charAt(0).toUpperCase() || "?");
       const typeTone = p.diabetes_type === "Type 1" ? "bg-sky-50 text-sky-700 ring-sky-200" : p.diabetes_type === "Type 2" ? "bg-teal-50 text-brand ring-teal-200" : "bg-slate-100 text-slate-600 ring-slate-200";
       const card = document.createElement("article");
-      card.style.animationDelay = `${Math.min(i, 10) * 50}ms`;
+      card.style.animationDelay = `${Math.min(i, 10) * 40}ms`;
       card.className = "group relative animate-fadeUp overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lift";
       card.innerHTML = `
         <span class="absolute left-0 top-0 h-full w-1 origin-top scale-y-0 rounded-r-full bg-brand transition-transform duration-300 group-hover:scale-y-100"></span>
@@ -335,6 +375,46 @@ tailwind.config = {
       card.querySelector('[data-action="delete"]').addEventListener("click", () => askPassword("patient", p));
       list.appendChild(card);
     });
+  }
+
+  async function fetchTotalCount(doctorId) {
+    const { count, error } = await sb
+      .from("patients")
+      .select("id", { head: true, count: "exact" })
+      .eq("doctor_id", doctorId);
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  async function loadGroup(groupIndex) {
+    if (!auth || loadingGroup) return;
+    loadingGroup = true;
+    activeGroup = Math.max(0, groupIndex);
+    renderGroupButtons();
+    renderSkeletonList();
+
+    const from = activeGroup * GROUP_SIZE;
+    const to = from + GROUP_SIZE - 1;
+    $("load-status").textContent = `Loading group ${from + 1}–${to + 1}...`;
+
+    try {
+      const { data, error } = await sb
+        .from("patients")
+        .select(PATIENT_COLUMNS)
+        .eq("doctor_id", auth.doctor.doctor_id)
+        .order("id", { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      patients = data || [];
+      $("load-status").textContent = "Review cases, predict remedies and manage records";
+      render();
+    } catch (err) {
+      $("list").innerHTML = "";
+      message("error-box", `Couldn't load group: ${err.message}`);
+    } finally {
+      loadingGroup = false;
+      renderGroupButtons();
+    }
   }
 
   function setPrediction(type, name) {
@@ -465,7 +545,9 @@ tailwind.config = {
 
     if (action.type === "patient") {
       patients = patients.filter(p => p.id !== action.patient.id);
-      if (totalCount !== null) totalCount = Math.max(0, totalCount - 1);
+      totalCount = Math.max(0, totalCount - 1);
+      const maxGroup = Math.max(0, Math.ceil(totalCount / GROUP_SIZE) - 1);
+      if (activeGroup > maxGroup) activeGroup = maxGroup;
     } else Object.assign(action.patient, cleared);
     pending = null;
     show("password-modal", false);
@@ -481,44 +563,6 @@ tailwind.config = {
   document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => { filter = b.dataset.type; if (auth) render(); }));
   $("search-input").addEventListener("input", () => { if (auth) render(); });
 
-  async function fetchAllPatients(doctorId) {
-    const columns = "id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified";
-    const rows = [];
-    let from = 0;
-    let exactCount = null;
-
-    while (true) {
-      const query = sb
-        .from("patients")
-        .select(columns, from === 0 ? { count: "exact" } : undefined)
-        .eq("doctor_id", doctorId)
-        .order("id", { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-
-      const { data, error, count } = await query;
-      if (error) throw error;
-      if (from === 0 && typeof count === "number") exactCount = count;
-
-      const batch = data || [];
-      rows.push(...batch);
-
-      if (from === 0) {
-        totalCount = exactCount ?? batch.length;
-        patients = rows.slice();
-        render();
-      }
-
-      if (batch.length < PAGE_SIZE) break;
-      from += PAGE_SIZE;
-      $("load-status").textContent = `Loading records (${rows.length}${exactCount !== null ? ` of ${exactCount}` : ""})...`;
-    }
-
-    patients = rows;
-    totalCount = exactCount ?? rows.length;
-    $("load-status").textContent = "Review cases, predict remedies and manage records";
-    render();
-  }
-
   (async () => {
     const session = await requireAuth();
     if (!session) return;
@@ -527,12 +571,15 @@ tailwind.config = {
 
     try {
       auth = session;
-      await fetchAllPatients(session.doctor.doctor_id);
+      totalCount = await fetchTotalCount(session.doctor.doctor_id);
+      const countEl = $("patient-count");
+      countEl.textContent = totalCount;
+      countEl.classList.remove("skel");
+      await loadGroup(0);
     } catch (err) {
       $("patient-count").textContent = "0";
       $("patient-count").classList.remove("skel");
       $("load-status").textContent = "Review cases, predict remedies and manage records";
-      renderSkeletonList();
       $("list").innerHTML = "";
       return message("error-box", `Couldn't load patients: ${err.message}`);
     }
