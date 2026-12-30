@@ -67,6 +67,19 @@ tailwind.config = {
   .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: 1 / -1; }
   @media (min-width: 640px) { .row-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .row-grid > .c-name { grid-column: span 2; } .row-grid > .c-med { grid-column: span 2; } }
   @media (min-width: 1280px) { .row-grid { grid-template-columns: 4.5rem minmax(0,1.5fr) 4rem 5.5rem minmax(0,2fr) 6.5rem auto; gap: 1rem; align-items: center; } .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: auto; } }
+  .skel {
+    position: relative;
+    color: transparent !important;
+    background: linear-gradient(90deg, rgba(255,255,255,.18) 25%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.18) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 0.5rem;
+    user-select: none;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
   nav::-webkit-scrollbar { display: none; }
   .dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
@@ -115,8 +128,8 @@ tailwind.config = {
       <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur"><i class="fas fa-user-friends"></i>Patient records</p>
-          <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Patients (<span id="patient-count">0</span>)</h1>
-          <p class="mt-2 max-w-md text-sm text-teal-50/80">Review cases, predict remedies and manage records</p>
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Patients (<span id="patient-count" class="skel inline-block min-w-[3.5rem]">0000</span>)</h1>
+          <p id="load-status" class="mt-2 max-w-md text-sm text-teal-50/80">Review cases, predict remedies and manage records</p>
         </div>
         <a href="add_patient.html" class="group relative self-start overflow-hidden rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-brand shadow-lg shadow-black/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95 sm:self-auto">
           <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-teal-100 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
@@ -211,6 +224,7 @@ tailwind.config = {
     window.escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  const PAGE_SIZE = 1000;
   const FLASK_API_URL = "https://medipredict.site/my_flask_app/predict";
   const medicineData = {
     "Plant-based": ["Gymnema sylvestre", "Bitter Melon", "Fenugreek", "Cinnamon", "Aloe Vera", "Berberine"],
@@ -236,7 +250,16 @@ tailwind.config = {
   const isVerified = (p) => Number(p.prediction_verified) === 1;
   const yes = (v) => [1, "1", "Yes", "yes", true].includes(v) ? 1 : 0;
 
-  let auth = null, patients = [], filter = "all", current = null, prediction = null, pending = null, requestId = 0;
+  let auth = null, patients = [], totalCount = null, filter = "all", current = null, prediction = null, pending = null, requestId = 0;
+
+  function renderSkeletonList() {
+    $("list").innerHTML = `
+      <div class="space-y-3">
+        <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft"></div>
+        <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:150ms]"></div>
+        <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:300ms]"></div>
+      </div>`;
+  }
 
   function filtered() {
     const q = $("search-input").value.trim().toLowerCase();
@@ -246,7 +269,10 @@ tailwind.config = {
   }
 
   function render() {
-    $("patient-count").textContent = patients.length;
+    const countEl = $("patient-count");
+    countEl.textContent = totalCount ?? patients.length;
+    countEl.classList.remove("skel");
+
     document.querySelectorAll(".filter-btn").forEach(b => {
       const on = b.dataset.type === filter;
       b.className = `filter-btn btn ${on ? "btn-primary" : "btn-plain"}`;
@@ -437,8 +463,10 @@ tailwind.config = {
     busy(false);
     if (error) return message("password-error", error.message);
 
-    if (action.type === "patient") patients = patients.filter(p => p.id !== action.patient.id);
-    else Object.assign(action.patient, cleared);
+    if (action.type === "patient") {
+      patients = patients.filter(p => p.id !== action.patient.id);
+      if (totalCount !== null) totalCount = Math.max(0, totalCount - 1);
+    } else Object.assign(action.patient, cleared);
     pending = null;
     show("password-modal", false);
     render();
@@ -453,25 +481,61 @@ tailwind.config = {
   document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => { filter = b.dataset.type; if (auth) render(); }));
   $("search-input").addEventListener("input", () => { if (auth) render(); });
 
+  async function fetchAllPatients(doctorId) {
+    const columns = "id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified";
+    const rows = [];
+    let from = 0;
+    let exactCount = null;
+
+    while (true) {
+      const query = sb
+        .from("patients")
+        .select(columns, from === 0 ? { count: "exact" } : undefined)
+        .eq("doctor_id", doctorId)
+        .order("id", { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+
+      const { data, error, count } = await query;
+      if (error) throw error;
+      if (from === 0 && typeof count === "number") exactCount = count;
+
+      const batch = data || [];
+      rows.push(...batch);
+
+      if (from === 0) {
+        totalCount = exactCount ?? batch.length;
+        patients = rows.slice();
+        render();
+      }
+
+      if (batch.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
+      $("load-status").textContent = `Loading records (${rows.length}${exactCount !== null ? ` of ${exactCount}` : ""})...`;
+    }
+
+    patients = rows;
+    totalCount = exactCount ?? rows.length;
+    $("load-status").textContent = "Review cases, predict remedies and manage records";
+    render();
+  }
+
   (async () => {
     const session = await requireAuth();
     if (!session) return;
     $("sidebar-doctor-name").textContent = session.doctor.doctor_name;
     $("sidebar-doctor-user").textContent = `@${session.doctor.username}`;
 
-    const { data, error } = await sb
-      .from("patients")
-      .select("id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified")
-      .eq("doctor_id", session.doctor.doctor_id)
-      .order("id", { ascending: false });
-
-    if (error) {
+    try {
+      auth = session;
+      await fetchAllPatients(session.doctor.doctor_id);
+    } catch (err) {
+      $("patient-count").textContent = "0";
+      $("patient-count").classList.remove("skel");
+      $("load-status").textContent = "Review cases, predict remedies and manage records";
+      renderSkeletonList();
       $("list").innerHTML = "";
-      return message("error-box", `Couldn't load patients: ${error.message}`);
+      return message("error-box", `Couldn't load patients: ${err.message}`);
     }
-    auth = session;
-    patients = data || [];
-    render();
   })();
 </script>
 </body>
