@@ -5,87 +5,266 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MediPredict — Patient Profile</title>
   <link rel="icon" href="medipredict.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { theme: { extend: {
-      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
-      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' }
-    } } };
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+          colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' },
+          boxShadow: {
+            soft: '0 1px 2px rgba(15,42,61,.04), 0 8px 24px -12px rgba(15,42,61,.12)',
+            lift: '0 2px 4px rgba(15,42,61,.04), 0 18px 40px -16px rgba(15,118,110,.28)'
+          },
+          keyframes: {
+            fadeUp: { '0%': { opacity: 0, transform: 'translateY(14px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+            shake: { '0%,100%': { transform: 'translateX(0)' }, '20%,60%': { transform: 'translateX(-6px)' }, '40%,80%': { transform: 'translateX(6px)' } }
+          },
+          animation: {
+            fadeUp: 'fadeUp .55s cubic-bezier(.16,1,.3,1) both',
+            floaty: 'floaty 6s ease-in-out infinite',
+            shake: 'shake .45s ease'
+          }
+        }
+      }
+    };
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style type="text/tailwindcss">
-    .nav { @apply flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors; }
-    .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed; }
+    .nav { @apply relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white; }
+    .nav i { @apply w-4 text-center text-slate-400 transition-all duration-200; }
+    .nav:hover i { @apply text-teal-300 scale-110; }
+    .nav-active { @apply bg-white/10 text-white shadow-inner; }
+    .nav-active::before { content: ''; @apply absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-teal-400 hidden lg:block; }
+    .nav-active i { @apply text-teal-300; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed; }
     :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
-    @media print { .no-print { display: none !important; } body { background: #fff !important; } }
+  </style>
+  <style>
+    .dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
+    .skel {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    nav::-webkit-scrollbar { display: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      main { max-width: 100% !important; padding: 0 !important; }
+      section { break-inside: avoid; box-shadow: none !important; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
 </head>
 <body class="min-h-screen bg-mist font-sans text-ink antialiased">
 <div class="min-h-screen lg:flex">
 
-  <aside class="no-print bg-ink text-white p-4 lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
-    <div class="flex items-center justify-between gap-3 px-1 mb-4 lg:mb-8">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="h-9 w-9 shrink-0 rounded-lg bg-white grid place-items-center">
+  <aside class="no-print relative flex flex-col overflow-hidden bg-gradient-to-b from-ink to-[#0a1d2b] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+    <div class="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl"></div>
+    <div class="relative mb-4 flex items-center justify-between gap-3 px-1 lg:mb-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white shadow-lg shadow-black/20">
           <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <i class="fas fa-notes-medical text-brand hidden"></i>
+          <i class="fas fa-notes-medical hidden text-brand"></i>
         </div>
         <div class="min-w-0">
-          <span class="block font-bold leading-tight">MediPredict</span>
+          <span class="block font-extrabold leading-tight tracking-tight">MediPredict</span>
           <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
         </div>
       </div>
-      <button onclick="logout()" class="lg:hidden rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Log out</button>
+      <button onclick="logout()" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold transition-all hover:bg-white/10 active:scale-95 lg:hidden">Log out</button>
     </div>
-    <nav class="flex gap-1 overflow-x-auto lg:flex-col">
-      <a href="dashboard.html" class="nav"><i class="fas fa-home w-4"></i>Home</a>
-      <a href="patients.html" aria-current="page" class="nav !bg-brand !text-white"><i class="fas fa-user-friends w-4"></i>Patients</a>
-      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus w-4"></i>Add patient</a>
-      <a href="dataset.html" class="nav"><i class="fas fa-database w-4"></i>Dataset</a>
-      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle w-4"></i>Medicines</a>
-      <a href="admins.html" class="nav"><i class="fas fa-user-cog w-4"></i>Admins</a>
+    <p class="relative mb-2 hidden px-3.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 lg:block">Menu</p>
+    <nav class="relative flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home"></i>Home</a>
+      <a href="patients.html" aria-current="page" class="nav nav-active"><i class="fas fa-user-friends"></i>Patients</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus"></i>Add patient</a>
+      <a href="analytics.html" class="nav"><i class="fas fa-chart-line"></i>Analytics</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database"></i>Dataset</a>
+      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle"></i>Medicines</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog"></i>Admins</a>
     </nav>
-    <div class="hidden lg:block mt-auto border-t border-white/10 pt-4">
-      <p id="sidebar-doctor-user" class="truncate px-3 mb-3 text-sm text-slate-300">@doctor</p>
-      <button onclick="logout()" class="nav w-full"><i class="fas fa-sign-out-alt w-4"></i>Log out</button>
+    <div class="relative mt-auto hidden border-t border-white/10 pt-4 lg:block">
+      <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-teal-500/20 text-teal-300"><i class="fas fa-user-doctor text-sm"></i></span>
+        <p id="sidebar-doctor-user" class="truncate text-sm text-slate-200">@doctor</p>
+      </div>
+      <button onclick="logout()" class="nav w-full hover:!bg-rose-500/15 hover:!text-rose-200"><i class="fas fa-sign-out-alt"></i>Log out</button>
     </div>
   </aside>
 
-  <main class="flex-1 min-w-0 w-full max-w-6xl mx-auto p-5 sm:p-8 space-y-6">
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h1 id="patient-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Patient profile</h1>
-          <span id="verified-badge" class="hidden rounded-full px-2.5 py-0.5 text-xs font-semibold"></span>
+  <main class="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-6 p-5 sm:p-8">
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
+      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
+      <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur">
+              <i class="fas fa-id-card"></i>Patient profile
+            </span>
+            <span id="verified-badge" class="hidden rounded-full px-2.5 py-1 text-xs font-semibold"></span>
+          </div>
+          <h1 id="patient-title" class="mt-4 truncate text-3xl font-extrabold tracking-tight sm:text-4xl">Patient profile</h1>
+          <p id="patient-subtitle" class="mt-2 text-sm text-teal-50/85">Loading case record...</p>
         </div>
-        <p id="patient-subtitle" class="mt-1 text-sm text-slate-500">Loading case record...</p>
-      </div>
-      <div class="no-print flex flex-wrap gap-2">
-        <a href="patients.html" class="btn border border-slate-300 bg-white text-ink hover:bg-slate-50"><i class="fas fa-arrow-left"></i>Patients</a>
-        <button onclick="window.print()" class="btn bg-brand text-white hover:bg-teal-800"><i class="fas fa-print"></i>Print</button>
+        <div class="no-print flex flex-wrap gap-2.5">
+          <a href="patients.html" class="btn border border-white/20 bg-white/10 text-white backdrop-blur hover:-translate-y-0.5 hover:bg-white/20">
+            <i class="fas fa-arrow-left text-teal-200"></i>Patients
+          </a>
+          <button onclick="window.print()" class="btn bg-white text-brand shadow-lg shadow-black/20 hover:-translate-y-0.5">
+            <i class="fas fa-print"></i>Print
+          </button>
+        </div>
       </div>
     </header>
 
-    <div id="error-box" role="alert" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
-    <div id="loading-box" class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><i class="fas fa-circle-notch fa-spin mr-2 text-brand"></i>Loading patient record...</div>
-    <div id="sections-container" class="hidden space-y-4"></div>
+    <div id="error-box" role="alert" class="hidden animate-shake rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+
+    <div id="loading-box" class="space-y-4">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-soft space-y-4">
+        <div class="h-5 w-44 rounded-lg skel"></div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="h-20 rounded-xl skel"></div>
+          <div class="h-20 rounded-xl skel"></div>
+          <div class="h-20 rounded-xl skel"></div>
+          <div class="h-20 rounded-xl skel"></div>
+          <div class="h-20 rounded-xl skel"></div>
+          <div class="h-20 rounded-xl skel"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sections-container" class="hidden space-y-5"></div>
   </main>
 </div>
 
 <script>
+  if (typeof escapeHtml !== "function") {
+    window.escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
   const $ = (id) => document.getElementById(id);
+
   const SECTIONS = [
-    { title: "General & prediction", fields: [["name","Name"],["age","Age"],["sex","Sex"],["marital_status","Marital status"],["doctor_name","Doctor name"],["submission_date","Submission date"],["address","Address"],["predicted_medicine_type","Predicted type"],["predicted_medicine_name","Predicted medicine"],["remedy_choice","Remedy choice"]] },
-    { title: "Diabetes history", fields: [["diabetes_type","Diabetes type"],["diabetes_duration","Duration (yrs)"],["blood_sugar_range","Blood sugar (mg/dL)"],["family_members_with_diabetes","Family members"],["hospitalized_diabetes","Hospitalized"],["emergency_department_diabetes","Emergency dept."],["high_blood_sugar_frequency","High sugar freq."],["chief_complaints","Chief complaints"],["associated_complaints","Associated complaints"],["high_blood_sugar_feeling","High sugar feeling"]] },
-    { title: "Family & past history", fields: [["father_history","Father"],["mother_history","Mother"],["brother_history","Brother"],["sister_history","Sister"],["hypertension","Hypertension"],["asthma","Asthma"],["tuberculosis","Tuberculosis"],["hormones","Hormones"],["surgeries","Surgeries"]] },
-    { title: "Personal history & thermals", fields: [["social_status","Social status"],["appetite","Appetite"],["thirst","Thirst"],["bowels","Bowels"],["micturation","Micturation"],["perspiration","Perspiration"],["sleep","Sleep"],["smoking","Smoking"],["alcohol","Alcohol"],["thermal_inference","Thermal inference"],["desire_cravings","Desires / cravings"],["aversion_intolerance","Aversions"]] },
-    { title: "Exam, nutrition & mentals", fields: [["weight","Weight (kg)"],["blood_pressure","Blood pressure"],["weight_change","Weight change"],["exercise_regularly","Exercise"],["high_cholesterol","High cholesterol"],["high_triglycerides","High triglycerides"],["emotional_upset","Emotional upset"],["disposition","Disposition"],["reaction_to","Reaction to"],["intellectual","Intellectual"]] },
-    { title: "Complications & totality", fields: [["complications_awareness","Awareness"],["complications_eye","Eye"],["complications_heart","Heart"],["complications_kidney","Kidney"],["complications_numbness","Numbness"],["complications_sexual","Sexual"],["complications_dental","Dental"],["laboratory_investigation","Lab investigation"],["totality_of_symptoms","Totality of symptoms"]] }
+    {
+      title: "General & prediction",
+      icon: "fa-user-check",
+      fields: [
+        ["name", "Name"], ["age", "Age"], ["sex", "Sex"], ["marital_status", "Marital status"],
+        ["doctor_name", "Doctor name"], ["submission_date", "Submission date"], ["address", "Address"],
+        ["predicted_medicine_type", "Predicted type"], ["predicted_medicine_name", "Predicted medicine"],
+        ["remedy_choice", "Remedy choice"], ["prediction_verified", "Verification status"]
+      ]
+    },
+    {
+      title: "Diabetes history",
+      icon: "fa-droplet",
+      fields: [
+        ["diabetes_type", "Diabetes type"], ["diabetes_duration", "Duration (yrs)"],
+        ["blood_sugar_range", "Blood sugar (mg/dL)"], ["family_members_with_diabetes", "Family members"],
+        ["hospitalized_diabetes", "Hospitalized"], ["emergency_department_diabetes", "Emergency dept."],
+        ["high_blood_sugar_frequency", "High sugar freq."], ["chief_complaints", "Chief complaints"],
+        ["associated_complaints", "Associated complaints"], ["high_blood_sugar_feeling", "High sugar feeling"]
+      ]
+    },
+    {
+      title: "Family & past history",
+      icon: "fa-dna",
+      fields: [
+        ["father_history", "Father"], ["mother_history", "Mother"], ["brother_history", "Brother"],
+        ["sister_history", "Sister"], ["hypertension", "Hypertension"], ["asthma", "Asthma"],
+        ["tuberculosis", "Tuberculosis"], ["hormones", "Hormones"], ["surgeries", "Surgeries"]
+      ]
+    },
+    {
+      title: "Personal history & thermals",
+      icon: "fa-temperature-half",
+      fields: [
+        ["social_status", "Social status"], ["appetite", "Appetite"], ["thirst", "Thirst"],
+        ["bowels", "Bowels"], ["micturation", "Micturation"], ["perspiration", "Perspiration"],
+        ["sleep", "Sleep"], ["smoking", "Smoking"], ["alcohol", "Alcohol"],
+        ["thermal_inference", "Thermal inference"], ["desire_cravings", "Desires / cravings"],
+        ["aversion_intolerance", "Aversions"]
+      ]
+    },
+    {
+      title: "Exam, nutrition & mentals",
+      icon: "fa-heart-pulse",
+      fields: [
+        ["weight", "Weight (kg)"], ["blood_pressure", "Blood pressure"], ["weight_change", "Weight change"],
+        ["exercise_regularly", "Exercise"], ["high_cholesterol", "High cholesterol"],
+        ["high_triglycerides", "High triglycerides"], ["emotional_upset", "Emotional upset"],
+        ["disposition", "Disposition"], ["reaction_to", "Reaction to"], ["intellectual", "Intellectual"]
+      ]
+    },
+    {
+      title: "Complications & totality",
+      icon: "fa-notes-medical",
+      fields: [
+        ["complications_awareness", "Awareness"], ["complications_eye", "Eye"],
+        ["complications_heart", "Heart"], ["complications_kidney", "Kidney"],
+        ["complications_numbness", "Numbness"], ["complications_sexual", "Sexual"],
+        ["complications_dental", "Dental"], ["laboratory_investigation", "Lab investigation"],
+        ["totality_of_symptoms", "Totality of symptoms"]
+      ]
+    }
   ];
-  const fmt = (v) => (v === null || v === undefined || v === "") ? "—" : (typeof v === "object" ? (v.summary || JSON.stringify(v, null, 2)) : String(v));
+
+  const labelize = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+  function fmt(v, key) {
+    if (v === null || v === undefined || v === "") return "—";
+    if (key === "prediction_verified") return Number(v) === 1 || v === true ? "Verified (1)" : "Pending (0)";
+    if (typeof v === "string") {
+      const trimmed = v.trim();
+      if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+        try { v = JSON.parse(trimmed); } catch { return v; }
+      } else {
+        return v;
+      }
+    }
+    if (typeof v === "object") {
+      if (key === "totality_of_symptoms" && v && "summary" in v) return String(v.summary ?? "—");
+      return JSON.stringify(v, null, 2);
+    }
+    return String(v);
+  }
+
+  function renderSection(sec, data, idx) {
+    const cards = sec.fields.map(([k, lbl]) => {
+      const val = fmt(data[k], k);
+      const isJson = val.includes("\n") || (val.startsWith("{") && val.endsWith("}"));
+      const wide = k === "totality_of_symptoms" || k === "laboratory_investigation" || isJson || val.length > 90;
+      const body = isJson
+        ? `<pre class="overflow-x-auto rounded-lg bg-white/90 p-2.5 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/70">${escapeHtml(val)}</pre>`
+        : `<p class="text-sm whitespace-pre-wrap break-words font-medium text-ink">${escapeHtml(val)}</p>`;
+      return `
+        <div class="${wide ? "sm:col-span-2 lg:col-span-3" : ""} rounded-xl border border-slate-200/80 bg-mist p-3.5 transition-colors hover:border-teal-200 hover:bg-teal-50/40">
+          <p class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">${escapeHtml(lbl)}</p>
+          ${body}
+        </div>`;
+    }).join("");
+
+    return `
+      <section style="animation-delay:${Math.min(idx, 6) * 60}ms" class="animate-fadeUp rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="flex items-center gap-2.5 text-base font-bold tracking-tight">
+            <span class="grid h-8 w-8 place-items-center rounded-lg bg-teal-50 text-brand ring-1 ring-teal-100"><i class="fas ${sec.icon} text-xs"></i></span>
+            ${escapeHtml(sec.title)}
+          </h2>
+          <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-600">${sec.fields.length} fields</span>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">${cards}</div>
+      </section>`;
+  }
 
   (async () => {
     const auth = await requireAuth();
@@ -98,28 +277,42 @@
     let q = sb.from("patients").select("*").eq("doctor_id", auth.doctor.doctor_id);
     if (id && Number.isFinite(Number(id))) q = q.eq("id", Number(id));
     else if (name) q = q.eq("name", name);
-    else { $("loading-box").classList.add("hidden"); $("error-box").textContent = "Missing patient identifier."; $("error-box").classList.remove("hidden"); return; }
+    else {
+      $("loading-box").classList.add("hidden");
+      $("error-box").textContent = "Missing patient identifier.";
+      $("error-box").classList.remove("hidden");
+      return;
+    }
 
     const { data, error } = await q.limit(1).maybeSingle();
     $("loading-box").classList.add("hidden");
-    if (error || !data) { $("error-box").textContent = error?.message || "Patient not found."; $("error-box").classList.remove("hidden"); return; }
+    if (error || !data) {
+      $("error-box").textContent = error?.message || "Patient not found.";
+      $("error-box").classList.remove("hidden");
+      return;
+    }
 
     document.title = `MediPredict — ${data.name || "Patient"}`;
     $("patient-title").textContent = data.name || "Unnamed patient";
     $("patient-subtitle").textContent = `ID #${data.id} · ${data.age ?? "—"} yrs · ${data.sex || "—"} · ${data.diabetes_type || "—"}`;
     const verified = Number(data.prediction_verified) === 1;
-    $("verified-badge").className = `rounded-full px-2.5 py-0.5 text-xs font-semibold ${verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`;
+    $("verified-badge").className = `rounded-full px-3 py-1 text-xs font-semibold ring-1 ${verified ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-amber-50 text-amber-700 ring-amber-200"}`;
     $("verified-badge").textContent = verified ? "Verified" : "Pending";
     $("verified-badge").classList.remove("hidden");
 
-    $("sections-container").innerHTML = SECTIONS.map(sec => {
-      const cards = sec.fields.filter(([k]) => k in data).map(([k, lbl]) => {
-        const val = fmt(data[k]);
-        const wide = k === "totality_of_symptoms" || k === "laboratory_investigation" || val.length > 90;
-        return `<div class="${wide ? "sm:col-span-2 lg:col-span-3" : ""} rounded-lg border border-slate-200/80 bg-mist p-3.5"><p class="text-xs font-semibold text-slate-500 mb-1">${escapeHtml(lbl)}</p><p class="text-sm whitespace-pre-wrap break-words">${escapeHtml(val)}</p></div>`;
-      }).join("");
-      return `<section class="rounded-xl border border-slate-200 bg-white p-5 space-y-3"><h2 class="text-base font-bold border-b border-slate-100 pb-2">${escapeHtml(sec.title)}</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div></section>`;
-    }).join("");
+    const mappedKeys = new Set(SECTIONS.flatMap((s) => s.fields.map(([k]) => k)));
+    const extraKeys = Object.keys(data).filter((k) => !mappedKeys.has(k));
+    const allSections = [...SECTIONS];
+
+    if (extraKeys.length) {
+      allSections.push({
+        title: "Additional records",
+        icon: "fa-table-cells-large",
+        fields: extraKeys.map((k) => [k, labelize(k)])
+      });
+    }
+
+    $("sections-container").innerHTML = allSections.map((sec, idx) => renderSection(sec, data, idx)).join("");
     $("sections-container").classList.remove("hidden");
   })();
 </script>
