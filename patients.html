@@ -56,7 +56,7 @@ tailwind.config = {
   .field { @apply mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal shadow-sm transition-all duration-200 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15; }
   .modal { @apply fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm animate-fadeIn; }
   .modal.hidden { display: none; }
-  .panel { @apply w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 space-y-4 shadow-2xl animate-pop; }
+  .panel { @apply relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 space-y-4 shadow-2xl animate-pop; }
   .error { @apply rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 animate-shake; }
   .col-head { @apply text-[11px] font-semibold uppercase tracking-wider text-slate-400; }
   .cell-label { @apply mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400 xl:hidden; }
@@ -182,7 +182,12 @@ tailwind.config = {
 </div>
 
 <div id="prediction-modal" class="hidden modal">
-  <div role="dialog" aria-modal="true" aria-labelledby="prediction-title" class="panel">
+  <div role="dialog" aria-modal="true" aria-labelledby="prediction-title" class="panel overflow-hidden">
+    <div id="prediction-loader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/95 backdrop-blur-sm">
+      <span class="h-10 w-10 animate-spin rounded-full border-4 border-teal-100 border-t-brand"></span>
+      <p id="prediction-loader-text" class="text-sm font-semibold text-ink">Loading medicine options...</p>
+    </div>
+
     <div class="flex items-center gap-3">
       <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-lg shadow-teal-700/25"><i class="fas fa-mortar-pestle"></i></span>
       <div class="min-w-0">
@@ -190,20 +195,24 @@ tailwind.config = {
         <p id="prediction-patient" class="truncate text-sm text-slate-500"></p>
       </div>
     </div>
-    <dl class="space-y-2 rounded-xl border border-teal-100 bg-teal-50 p-4 text-sm text-teal-900">
-      <div><dt class="inline font-semibold">Type:</dt> <dd id="type-text" class="inline"></dd></div>
-      <div><dt class="inline font-semibold">Name:</dt> <dd id="name-text" class="inline"></dd></div>
-    </dl>
+
     <div id="prediction-error" role="alert" class="hidden error"></div>
-    <div id="edit-form" class="hidden space-y-3">
-      <label class="block text-sm font-medium">Medicine type<select id="medicine-type" class="field"></select></label>
-      <label class="block text-sm font-medium">Medicine name<select id="medicine-name" class="field"></select></label>
+
+    <div class="space-y-3 rounded-2xl border border-teal-100 bg-teal-50/50 p-4">
+      <label class="block text-sm font-medium text-ink">
+        Medicine category
+        <select id="medicine-type" class="field"></select>
+      </label>
+      <label class="block text-sm font-medium text-ink">
+        Medicine name
+        <select id="medicine-name" class="field"></select>
+      </label>
     </div>
+
     <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-      <button id="close-btn" class="btn btn-plain">Close</button>
-      <button id="edit-btn" class="btn btn-plain">Edit</button>
-      <button id="verify-btn" class="btn btn-primary">Verify and save</button>
-      <button id="remove-btn" class="btn btn-danger">Delete prediction</button>
+      <button type="button" id="close-btn" class="btn btn-plain">Close</button>
+      <button type="button" id="remove-btn" class="hidden btn btn-danger">Delete prediction</button>
+      <button type="button" id="verify-btn" class="btn btn-primary">Save prediction</button>
     </div>
   </div>
 </div>
@@ -231,14 +240,15 @@ tailwind.config = {
 
   const GROUP_SIZE = 500;
   const PATIENT_COLUMNS = "id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified";
-  const FLASK_API_URL = "https://medipredict.site/my_flask_app/predict";
-  const medicineData = {
-    "Plant-based": ["Gymnema sylvestre", "Bitter Melon", "Fenugreek", "Cinnamon", "Aloe Vera", "Berberine"],
-    "Animal-based": ["Insulin (various types)", "GLP-1 Receptor Agonists (e.g., Liraglutide)", "Amylin Analogues (e.g., Pramlintide)"],
-    "Synthetic (Oral)": ["Metformin", "Sulfonylureas (e.g., Glipizide, Glyburide)", "SGLT2 Inhibitors (e.g., Empagliflozin, Dapagliflozin)", "DPP-4 Inhibitors (e.g., Sitagliptin, Saxagliptin)", "Thiazolidinediones (e.g., Pioglitazone)", "Alpha-glucosidase Inhibitors (e.g., Acarbose)", "Meglitinides (e.g., Repaglinide)"],
-    "Combination Therapies": ["Metformin + Glipizide", "Metformin + Sitagliptin", "Metformin + Empagliflozin", "Berberine + Statin"],
-    "Other Interventions": ["Dietary Changes", "Exercise Regimen", "Weight Management Counseling", "Blood Glucose Monitoring Plan"]
+
+  const MEDICINE_TYPES = {
+    "Plant": ["Plant-based", ["Syzygium Jambolanum", "Lycopodium clavatum", "Secale cornutum", "Opium", "Rhus aromatica", "Helonias dioica", "Chionanthus virginica", "Phaseolus nanus", "Curare Muscular", "Terebinthinum", "Conium Maculatum", "Viscum album", "Crataegus oxyacantha"]],
+    "Animal": ["Animal-based", ["Lachesis mutus", "Sepia officinalis", "Lacticum acidum", "Serum anguillae", "Crotalus Horridus", "Anthracinum"]],
+    "Mineral": ["Mineral-based", ["Phosphoric acid", "Arsenicum album", "Sulphur", "Natrum sulphuricum", "Phosphorus", "Kali carbonicum", "Natrum muriaticum", "Aceticum acidum", "Calcarea arsenicosa"]],
+    "Metals": ["Metals and metal salts", ["Argentum metallicum", "Uranium nitricum", "Manganum aceticum", "Aurum Metallicum", "Plumbum Metallicum"]],
+    "Not stated": ["Source not stated", ["Urea Pura"]]
   };
+  const ALL_MEDICINES = Object.values(MEDICINE_TYPES).flatMap(t => t[1]).sort();
 
   const $ = (id) => document.getElementById(id);
   const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
@@ -254,9 +264,8 @@ tailwind.config = {
     }
   };
   const isVerified = (p) => Number(p.prediction_verified) === 1;
-  const yes = (v) => [1, "1", "Yes", "yes", true].includes(v) ? 1 : 0;
 
-  let auth = null, patients = [], totalCount = 0, activeGroup = 0, loadingGroup = false, filter = "all", current = null, prediction = null, pending = null, requestId = 0;
+  let auth = null, patients = [], totalCount = 0, activeGroup = 0, loadingGroup = false, filter = "all", current = null, pending = null, requestId = 0;
 
   function renderSkeletonList() {
     $("list").innerHTML = `
@@ -330,6 +339,7 @@ tailwind.config = {
     list.innerHTML = "";
     rows.forEach((p, i) => {
       const ok = isVerified(p);
+      const hasMed = Boolean((p.predicted_medicine_type || "").trim() && (p.predicted_medicine_name || "").trim());
       const initial = escapeHtml((p.name || "?").trim().charAt(0).toUpperCase() || "?");
       const typeTone = p.diabetes_type === "Type 1" ? "bg-sky-50 text-sky-700 ring-sky-200" : p.diabetes_type === "Type 2" ? "bg-teal-50 text-brand ring-teal-200" : "bg-slate-100 text-slate-600 ring-slate-200";
       const card = document.createElement("article");
@@ -367,11 +377,11 @@ tailwind.config = {
           </div>
           <div class="c-actions flex flex-wrap gap-2 xl:justify-end">
             <a class="btn btn-plain" href="view_patient.html?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || "")}"><i class="fas fa-eye text-xs"></i>View</a>
-            <button data-action="predict" class="btn btn-primary">${ok ? "Prediction" : "Predict"}</button>
+            <button data-action="predict" class="btn btn-primary">${ok ? "Prediction" : hasMed ? "Verify prediction" : "Predict"}</button>
             <button data-action="delete" class="btn btn-danger" aria-label="Delete patient" title="Delete patient"><i class="fas fa-trash"></i></button>
           </div>
         </div>`;
-      card.querySelector('[data-action="predict"]').addEventListener("click", e => openPrediction(p, e.currentTarget));
+      card.querySelector('[data-action="predict"]').addEventListener("click", () => openPrediction(p));
       card.querySelector('[data-action="delete"]').addEventListener("click", () => askPassword("patient", p));
       list.appendChild(card);
     });
@@ -417,94 +427,122 @@ tailwind.config = {
     }
   }
 
-  function setPrediction(type, name) {
-    prediction = type && name ? { type, name } : null;
-    $("type-text").textContent = type || "Not available";
-    $("name-text").textContent = name || "Not available";
-    $("verify-btn").disabled = !prediction;
+  function setDialogLoading(on, text = "Loading medicine options...") {
+    $("prediction-loader-text").textContent = text;
+    show("prediction-loader", on);
   }
 
-  function fill(select, values, selected) {
-    const all = selected && !values.includes(selected) ? [selected, ...values] : values;
-    select.replaceChildren(...all.map(v => new Option(v, v)));
-    select.value = selected || all[0];
-  }
-
-  async function openPrediction(p, btn) {
-    const id = ++requestId;
-    const saved = isVerified(p);
-    let type = p.predicted_medicine_type, name = p.predicted_medicine_name, failure = "";
-
-    if (!saved) {
-      const label = btn.textContent;
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>Predicting...';
-      try {
-        const body = { diabetes_type: p.diabetes_type || "" };
-        ["age", "diabetes_duration", "blood_sugar_range", "weight", "family_members_with_diabetes"]
-          .forEach(k => body[k] = Number(p[k]) || 0);
-        ["hypertension", "exercise_regularly", "smoking", "alcohol", "complications_heart", "high_cholesterol", "high_triglycerides"]
-          .forEach(k => body[k] = yes(p[k]));
-        const res = await fetch(FLASK_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        const result = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
-        type = result.medicine_type;
-        name = result.medicine_name;
-        if (!type || !name) throw new Error("The server returned no medicine.");
-      } catch (err) {
-        type = name = null;
-        failure = `Prediction failed: ${err.message}. Try again, or use Edit to choose a medicine.`;
-      }
-      btn.disabled = false;
-      btn.textContent = label;
+  function fillCategorySelect(selected) {
+    const sel = $("medicine-type");
+    const entries = Object.entries(MEDICINE_TYPES).map(([key, [label]]) => new Option(label, key));
+    sel.replaceChildren(new Option("Select category", ""), ...entries);
+    if (selected && !MEDICINE_TYPES[selected]) {
+      sel.add(new Option(selected, selected));
     }
-    if (id !== requestId) return;
-
-    current = p;
-    setPrediction(type, name);
-    $("prediction-patient").textContent = `#${p.id} · ${p.name || "Unnamed"}`;
-    show("edit-form", false);
-    show("prediction-error", false);
-    if (failure) message("prediction-error", failure);
-    show("verify-btn", !saved);
-    show("remove-btn", saved);
-    show("prediction-modal");
-    $("close-btn").focus();
+    sel.value = selected || "";
   }
 
-  $("edit-btn").addEventListener("click", () => {
-    const editing = $("edit-form").classList.contains("hidden");
-    show("edit-form", editing);
-    if (!editing) return;
-    const type = prediction?.type || Object.keys(medicineData)[0];
-    fill($("medicine-type"), Object.keys(medicineData), type);
-    fill($("medicine-name"), medicineData[type] || [], prediction?.name);
-    setPrediction(type, $("medicine-name").value);
-    show("verify-btn");
-    show("remove-btn", false);
+  function fillMedicineNames(category, selected) {
+    const sel = $("medicine-name");
+    const list = category && MEDICINE_TYPES[category] ? MEDICINE_TYPES[category][1] : ALL_MEDICINES;
+    const options = list.map(n => new Option(n, n));
+    sel.replaceChildren(new Option("Select medicine", ""), ...options);
+    if (selected && !list.includes(selected)) {
+      sel.add(new Option(selected, selected));
+    }
+    sel.value = selected || "";
+  }
+
+  function syncVerifyButton() {
+    const typeVal = $("medicine-type").value.trim();
+    const nameVal = $("medicine-name").value.trim();
+    $("verify-btn").disabled = !(typeVal && nameVal);
+  }
+
+  function openPrediction(p) {
+    const id = ++requestId;
+    current = p;
+    const saved = isVerified(p);
+    const existingType = (p.predicted_medicine_type || "").trim();
+    const existingName = (p.predicted_medicine_name || "").trim();
+    const hasExisting = Boolean(existingType && existingName);
+
+    $("prediction-patient").textContent = `#${p.id} · ${p.name || "Unnamed"}`;
+    $("prediction-title").textContent = hasExisting ? "Verify prediction" : "Save prediction";
+    $("verify-btn").textContent = hasExisting ? "Verify & save" : "Save & verify";
+    show("prediction-error", false);
+    show("remove-btn", saved || hasExisting);
+    setDialogLoading(true, "Loading medicine options...");
+    show("prediction-modal");
+
+    setTimeout(() => {
+      if (id !== requestId) return;
+      let resolvedType = existingType;
+      if (!resolvedType && existingName) {
+        resolvedType = Object.keys(MEDICINE_TYPES).find(k => MEDICINE_TYPES[k][1].includes(existingName)) || "";
+      }
+      fillCategorySelect(resolvedType);
+      fillMedicineNames(resolvedType, existingName);
+      syncVerifyButton();
+      setDialogLoading(false);
+      $("medicine-type").focus();
+    }, 220);
+  }
+
+  $("medicine-type").addEventListener("change", (e) => {
+    const category = e.target.value;
+    const currentName = $("medicine-name").value;
+    fillMedicineNames(category, currentName);
+    syncVerifyButton();
   });
 
-  $("medicine-type").addEventListener("change", e => {
-    fill($("medicine-name"), medicineData[e.target.value] || []);
-    setPrediction(e.target.value, $("medicine-name").value);
+  $("medicine-name").addEventListener("change", (e) => {
+    const medName = e.target.value;
+    if (medName && !$("medicine-type").value) {
+      const match = Object.keys(MEDICINE_TYPES).find(k => MEDICINE_TYPES[k][1].includes(medName)) || "";
+      if (match) {
+        $("medicine-type").value = match;
+        fillMedicineNames(match, medName);
+      }
+    }
+    syncVerifyButton();
   });
-  $("medicine-name").addEventListener("change", e => setPrediction($("medicine-type").value, e.target.value));
-  $("close-btn").addEventListener("click", () => show("prediction-modal", false));
+
+  $("close-btn").addEventListener("click", () => {
+    setDialogLoading(false);
+    show("prediction-modal", false);
+  });
 
   $("verify-btn").addEventListener("click", async () => {
-    if (!current || !prediction) return;
-    const target = current, btn = $("verify-btn");
-    const changes = { predicted_medicine_type: prediction.type, predicted_medicine_name: prediction.name, prediction_verified: 1 };
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>Saving...';
-    const { error } = await sb.from("patients").update(changes).eq("id", target.id).eq("doctor_id", auth.doctor.doctor_id);
-    btn.disabled = false;
-    btn.textContent = "Verify and save";
+    if (!current) return;
+    const typeVal = $("medicine-type").value.trim();
+    const nameVal = $("medicine-name").value.trim();
+    if (!typeVal || !nameVal) {
+      return message("prediction-error", "Please select both a medicine category and a medicine name.");
+    }
+
+    const target = current;
+    const changes = {
+      predicted_medicine_type: typeVal,
+      predicted_medicine_name: nameVal,
+      prediction_verified: 1
+    };
+
+    show("prediction-error", false);
+    setDialogLoading(true, "Saving & verifying medicine...");
+    const { error } = await sb
+      .from("patients")
+      .update(changes)
+      .eq("id", target.id)
+      .eq("doctor_id", auth.doctor.doctor_id);
+    setDialogLoading(false);
+
     if (error) return message("prediction-error", error.message);
+
     Object.assign(target, changes);
     show("prediction-modal", false);
     render();
-    message("notice", "Prediction verified and saved.");
+    message("notice", "Medicine saved and prediction verified.");
   });
 
   function askPassword(type, patient) {
@@ -557,6 +595,7 @@ tailwind.config = {
 
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
+    setDialogLoading(false);
     show("prediction-modal", false);
     if (!$("password-submit").disabled) { pending = null; show("password-modal", false); }
   });
