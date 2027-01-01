@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MediPredict — Predict Remedy</title>
+<link rel="icon" href="medipredict.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['"Public Sans"', 'system-ui', 'sans-serif'] },
+      colors: { ink: '#0f2a3d', brand: '#0f766e', mist: '#f3f7f7' },
+      boxShadow: {
+        soft: '0 1px 2px rgba(15,42,61,.04), 0 8px 24px -12px rgba(15,42,61,.12)',
+        lift: '0 2px 4px rgba(15,42,61,.04), 0 18px 40px -16px rgba(15,118,110,.28)'
+      },
+      keyframes: {
+        fadeUp: { '0%': { opacity: 0, transform: 'translateY(16px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+        fadeIn: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+        pop: { '0%': { opacity: 0, transform: 'translateY(24px) scale(.95)' }, '100%': { opacity: 1, transform: 'translateY(0) scale(1)' } },
+        pulseSoft: { '0%,100%': { opacity: .5 }, '50%': { opacity: 1 } },
+        floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+        shake: { '0%,100%': { transform: 'translateX(0)' }, '20%,60%': { transform: 'translateX(-6px)' }, '40%,80%': { transform: 'translateX(6px)' } }
+      },
+      animation: {
+        fadeUp: 'fadeUp .6s cubic-bezier(.16,1,.3,1) both',
+        fadeIn: 'fadeIn .25s ease both',
+        pop: 'pop .45s cubic-bezier(.2,1.2,.4,1) both',
+        pulseSoft: 'pulseSoft 1.5s ease-in-out infinite',
+        floaty: 'floaty 6s ease-in-out infinite',
+        shake: 'shake .4s ease'
+      }
+    }
+  }
+};
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style type="text/tailwindcss">
+  .nav { @apply relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white; }
+  .nav i { @apply w-4 text-center text-slate-400 transition-all duration-200; }
+  .nav:hover i { @apply text-teal-300 scale-110; }
+  .nav-active { @apply bg-white/10 text-white shadow-inner; }
+  .nav-active::before { content: ''; @apply absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-teal-400 hidden lg:block; }
+  .nav-active i { @apply text-teal-300; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100; }
+  .btn-primary { @apply bg-gradient-to-r from-brand to-teal-600 text-white shadow-md shadow-teal-700/20 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-700/30; }
+  .btn-plain { @apply border border-slate-200 bg-white text-ink shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-brand hover:shadow-md; }
+  .field { @apply mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal shadow-sm transition-all duration-200 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15; }
+  .modal { @apply fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm animate-fadeIn; }
+  .modal.hidden { display: none; }
+  .panel { @apply relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 space-y-4 shadow-2xl animate-pop; }
+  .error { @apply rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 animate-shake; }
+  .col-head { @apply text-[11px] font-semibold uppercase tracking-wider text-slate-400; }
+  .cell-label { @apply mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400 xl:hidden; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
+</style>
+<style>
+  .row-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: 1 / -1; }
+  @media (min-width: 640px) { .row-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .row-grid > .c-name { grid-column: span 2; } .row-grid > .c-med { grid-column: span 2; } }
+  @media (min-width: 1280px) { .row-grid { grid-template-columns: 4.5rem minmax(0,1.5fr) 4.5rem 5.5rem minmax(0,2fr) 6.5rem auto; gap: 1rem; align-items: center; } .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: auto; } }
+  .skel {
+    position: relative;
+    color: transparent !important;
+    background: linear-gradient(90deg, rgba(255,255,255,.18) 25%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.18) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 0.5rem;
+    user-select: none;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body class="min-h-screen bg-mist font-sans text-ink antialiased">
+<div class="min-h-screen lg:flex">
+
+  <aside class="relative flex flex-col overflow-hidden bg-gradient-to-b from-ink to-[#0a1d2b] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+    <div class="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl"></div>
+    <div class="relative mb-4 flex items-center justify-between gap-3 px-1 lg:mb-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white shadow-lg shadow-black/20">
+          <img src="medipredict.png" alt="" class="h-6 w-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <i class="fas fa-notes-medical hidden text-brand"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block font-extrabold leading-tight tracking-tight">MediPredict</span>
+          <span id="sidebar-doctor-name" class="block truncate text-xs text-slate-300">Loading...</span>
+        </div>
+      </div>
+      <button onclick="logout()" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold transition-all hover:bg-white/10 active:scale-95 lg:hidden">Log out</button>
+    </div>
+    <p class="relative mb-2 hidden px-3.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 lg:block">Menu</p>
+    <nav class="relative flex gap-1 overflow-x-auto lg:flex-col">
+      <a href="dashboard.html" class="nav"><i class="fas fa-home"></i>Home</a>
+      <a href="patients.html" class="nav"><i class="fas fa-user-friends"></i>Patients</a>
+      <a href="predict.html" class="nav nav-active"><i class="fas fa-wand-magic-sparkles"></i>Predict</a>
+      <a href="add_patient.html" class="nav"><i class="fas fa-user-plus"></i>Add patient</a>
+      <a href="analytics.html" class="nav"><i class="fas fa-chart-line"></i>Analytics</a>
+      <a href="dataset.html" class="nav"><i class="fas fa-database"></i>Dataset</a>
+      <a href="medicines.html" class="nav"><i class="fas fa-mortar-pestle"></i>Medicines</a>
+      <a href="admins.html" class="nav"><i class="fas fa-user-cog"></i>Admins</a>
+    </nav>
+    <div class="relative mt-auto hidden border-t border-white/10 pt-4 lg:block">
+      <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-teal-500/20 text-teal-300"><i class="fas fa-user-doctor text-sm"></i></span>
+        <p id="sidebar-doctor-user" class="truncate text-sm text-slate-200">@doctor</p>
+      </div>
+      <button onclick="logout()" class="nav w-full hover:!bg-rose-500/15 hover:!text-rose-200"><i class="fas fa-sign-out-alt"></i>Log out</button>
+    </div>
+  </aside>
+
+  <main class="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-6 p-5 sm:p-8">
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
+      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
+      <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div>
+          <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur"><i class="fas fa-wand-magic-sparkles"></i>AI remedy prediction</p>
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Predict (<span id="patient-count" class="skel inline-block min-w-[3.5rem]">0000</span>)</h1>
+          <p id="load-status" class="mt-2 max-w-md text-sm text-teal-50/80">Run model predictions on patient records with minimal data loading</p>
+        </div>
+        <div class="flex items-center gap-2 self-start rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-teal-50 ring-1 ring-white/15 backdrop-blur sm:self-auto">
+          <span id="api-dot" class="h-2 w-2 rounded-full bg-amber-300"></span>
+          <span id="api-status">API ready</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="error-box" role="alert" class="hidden error"></div>
+    <div id="notice" role="status" class="hidden animate-fadeUp rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><i class="fas fa-circle-check mr-2"></i></div>
+
+    <section class="animate-fadeUp rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft [animation-delay:100ms] sm:p-5">
+      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div class="flex flex-wrap gap-2">
+          <button class="filter-btn btn" data-type="all">All types</button>
+          <button class="filter-btn btn" data-type="Type 1">Type 1</button>
+          <button class="filter-btn btn" data-type="Type 2">Type 2</button>
+        </div>
+        <span class="relative block w-full sm:w-80">
+          <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input id="search-input" type="search" aria-label="Search patients" placeholder="Search loaded page by ID, name or remedy" class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm shadow-sm transition-all duration-300 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
+        </span>
+      </div>
+    </section>
+
+    <section class="animate-fadeUp space-y-4 [animation-delay:200ms]">
+      <div class="row-grid col-head hidden rounded-xl bg-white/70 px-5 py-3 ring-1 ring-slate-200/70 backdrop-blur xl:grid">
+        <span>ID</span>
+        <span>Name</span>
+        <span>Age</span>
+        <span>Type</span>
+        <span>Saved Medicine</span>
+        <span>Status</span>
+        <span class="text-right">Action</span>
+      </div>
+      <div id="list" class="space-y-3">
+        <div class="space-y-3">
+          <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft"></div>
+          <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:150ms]"></div>
+          <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:300ms]"></div>
+        </div>
+      </div>
+
+      <div id="pager-bar" class="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft sm:px-5">
+        <p id="pager-info" class="text-xs font-medium text-slate-500"></p>
+        <div class="flex items-center gap-2">
+          <button id="prev-btn" type="button" class="btn btn-plain"><i class="fas fa-chevron-left text-xs"></i>Prev</button>
+          <span id="page-badge" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold tabular-nums text-ink">Page 1</span>
+          <button id="next-btn" type="button" class="btn btn-plain">Next<i class="fas fa-chevron-right text-xs"></i></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="result-modal" class="hidden modal">
+  <div role="dialog" aria-modal="true" aria-labelledby="result-title" class="panel overflow-hidden">
+    <div id="result-loader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/95 backdrop-blur-sm p-6 text-center">
+      <span class="h-10 w-10 animate-spin rounded-full border-4 border-teal-100 border-t-brand"></span>
+      <p id="result-loader-text" class="text-sm font-semibold text-ink">Fetching patient record...</p>
+      <p class="text-xs text-slate-500">First request may take 30–60s if the API is waking up.</p>
+    </div>
+
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-lg shadow-teal-700/25"><i class="fas fa-wand-magic-sparkles"></i></span>
+        <div class="min-w-0">
+          <h3 id="result-title" class="text-lg font-bold tracking-tight">Prediction result</h3>
+          <p id="result-patient" class="truncate text-sm text-slate-500"></p>
+        </div>
+      </div>
+      <button type="button" id="x-close-btn" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-ink" aria-label="Close">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+
+    <div id="result-error" role="alert" class="hidden error"></div>
+
+    <div id="result-content" class="hidden space-y-4">
+      <div class="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-teal-700">Medicine Name</p>
+            <p id="res-name" class="mt-0.5 text-xl font-extrabold text-ink">—</p>
+          </div>
+          <span id="res-level" class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1">—</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="rounded-xl bg-white p-3 ring-1 ring-teal-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Category</p>
+            <p id="res-category" class="mt-0.5 text-sm font-bold text-ink">—</p>
+          </div>
+          <div class="rounded-xl bg-white p-3 ring-1 ring-teal-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Confidence</p>
+            <p id="res-confidence" class="mt-0.5 text-sm font-bold tabular-nums text-brand">—</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="mb-1 flex justify-between text-xs font-medium text-slate-500">
+            <span>Confidence score</span>
+            <span id="res-bar-label" class="tabular-nums">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-white ring-1 ring-teal-100">
+            <div id="res-bar" class="h-full rounded-full bg-gradient-to-r from-brand to-teal-400 transition-all duration-500" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="res-topk-wrap" class="hidden space-y-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Other top matches</p>
+        <div id="res-topk" class="space-y-1.5"></div>
+      </div>
+
+      <p id="res-notice" class="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 ring-1 ring-slate-200/70"></p>
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+      <button type="button" id="close-btn" class="btn btn-plain">Close</button>
+      <button type="button" id="save-btn" class="hidden btn btn-primary"><i class="fas fa-check"></i>Save to patient</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (typeof escapeHtml !== "function") {
+    window.escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  const API_BASE = "https://homeopredict.onrender.com";
+  const API_KEY = window.PREDICT_API_KEY || "";
+  const PAGE_SIZE = 25;
+  const LIST_COLUMNS = "id, name, age, diabetes_type, predicted_medicine_type, predicted_medicine_name, prediction_verified";
+
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
+  const message = (id, text) => {
+    const el = $(id);
+    el.textContent = text;
+    el.classList.remove("hidden");
+    if (id === "error-box" || id.endsWith("-error")) { el.classList.remove("animate-shake"); void el.offsetWidth; el.classList.add("animate-shake"); }
+    if (id === "notice") {
+      el.insertAdjacentHTML("afterbegin", '<i class="fas fa-circle-check mr-2"></i>');
+      clearTimeout(message.t);
+      message.t = setTimeout(() => el.classList.add("hidden"), 4000);
+    }
+  };
+
+  let auth = null, patients = [], totalCount = 0, currentPage = 0, loadingPage = false, filter = "all";
+  let activePatient = null, lastPrediction = null;
+
+  function renderSkeletonList() {
+    $("list").innerHTML = `
+      <div class="space-y-3">
+        <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft"></div>
+        <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:150ms]"></div>
+        <div class="h-20 animate-pulseSoft rounded-2xl bg-white shadow-soft [animation-delay:300ms]"></div>
+      </div>`;
+  }
+
+  function renderPager() {
+    const bar = $("pager-bar");
+    const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+    if (totalCount === 0) {
+      bar.classList.add("hidden");
+      bar.classList.remove("flex");
+      return;
+    }
+    bar.classList.remove("hidden");
+    bar.classList.add("flex");
+    const start = currentPage * PAGE_SIZE + 1;
+    const end = Math.min((currentPage + 1) * PAGE_SIZE, totalCount);
+    $("pager-info").textContent = `Showing ${start}–${end} of ${totalCount} patients`;
+    $("page-badge").textContent = `Page ${currentPage + 1} / ${totalPages}`;
+    $("prev-btn").disabled = loadingPage || currentPage <= 0;
+    $("next-btn").disabled = loadingPage || currentPage >= totalPages - 1;
+  }
+
+  function filtered() {
+    const q = $("search-input").value.trim().toLowerCase();
+    return patients.filter(p =>
+      (filter === "all" || p.diabetes_type === filter) &&
+      [String(p.id ?? ""), p.name, p.diabetes_type, p.predicted_medicine_name].some(v => (v || "").toLowerCase().includes(q)));
+  }
+
+  function render() {
+    const countEl = $("patient-count");
+    countEl.textContent = totalCount;
+    countEl.classList.remove("skel");
+
+    document.querySelectorAll(".filter-btn").forEach(b => {
+      const on = b.dataset.type === filter;
+      b.className = `filter-btn btn ${on ? "btn-primary" : "btn-plain"}`;
+      b.setAttribute("aria-pressed", on);
+    });
+    renderPager();
+
+    const list = $("list"), rows = filtered();
+    if (!rows.length) {
+      list.innerHTML = `
+        <div class="grid place-items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+          <span class="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><i class="fas fa-folder-open text-xl"></i></span>
+          <p class="mt-4 text-sm text-slate-500">${patients.length ? "No matching patients on this page. Try another search, type, or page." : "No patients found."}</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = "";
+    rows.forEach((p, i) => {
+      const ok = Number(p.prediction_verified) === 1;
+      const initial = escapeHtml((p.name || "?").trim().charAt(0).toUpperCase() || "?");
+      const typeTone = p.diabetes_type === "Type 1" ? "bg-sky-50 text-sky-700 ring-sky-200" : p.diabetes_type === "Type 2" ? "bg-teal-50 text-brand ring-teal-200" : "bg-slate-100 text-slate-600 ring-slate-200";
+      const card = document.createElement("article");
+      card.style.animationDelay = `${Math.min(i, 10) * 35}ms`;
+      card.className = "group relative animate-fadeUp overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lift";
+      card.innerHTML = `
+        <span class="absolute left-0 top-0 h-full w-1 origin-top scale-y-0 rounded-r-full bg-brand transition-transform duration-300 group-hover:scale-y-100"></span>
+        <div class="row-grid">
+          <div class="c-id">
+            <span class="cell-label">ID</span>
+            <span class="inline-flex items-center rounded-lg bg-ink px-2.5 py-1 text-xs font-bold tabular-nums text-white shadow-sm">#${escapeHtml(p.id ?? "—")}</span>
+          </div>
+          <div class="c-name min-w-0">
+            <span class="cell-label">Name</span>
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-sm font-bold text-brand ring-1 ring-teal-100 transition-all duration-300 group-hover:scale-110 group-hover:bg-brand group-hover:text-white">${initial}</span>
+              <span class="truncate font-semibold">${escapeHtml(p.name || "Unnamed")}</span>
+            </div>
+          </div>
+          <div class="c-age">
+            <span class="cell-label">Age</span>
+            <span class="text-sm font-medium tabular-nums">${escapeHtml(p.age ?? "—")} <span class="text-xs text-slate-400">yrs</span></span>
+          </div>
+          <div class="c-type">
+            <span class="cell-label">Type</span>
+            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${typeTone}">${escapeHtml(p.diabetes_type || "—")}</span>
+          </div>
+          <div class="c-med min-w-0">
+            <span class="cell-label">Saved Medicine</span>
+            <p class="truncate text-sm ${p.predicted_medicine_name ? "text-slate-700" : "text-slate-400"}"><i class="fas fa-mortar-pestle mr-2 text-xs text-slate-400"></i>${escapeHtml(p.predicted_medicine_name || "Not predicted")}</p>
+          </div>
+          <div class="c-status">
+            <span class="cell-label">Status</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${ok ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-amber-50 text-amber-700 ring-amber-200"}"><span class="h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-500"}"></span>${ok ? "Verified" : "Draft"}</span>
+          </div>
+          <div class="c-actions flex flex-wrap gap-2 xl:justify-end">
+            <button data-action="predict" class="btn btn-primary"><i class="fas fa-wand-magic-sparkles text-xs"></i>Predict</button>
+          </div>
+        </div>`;
+      card.querySelector('[data-action="predict"]').addEventListener("click", () => runPrediction(p));
+      list.appendChild(card);
+    });
+  }
+
+  async function fetchTotalCount(doctorId) {
+    const { count, error } = await sb
+      .from("patients")
+      .select("id", { head: true, count: "exact" })
+      .eq("doctor_id", doctorId);
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  async function loadPage(pageIndex) {
+    if (!auth || loadingPage) return;
+    loadingPage = true;
+    currentPage = Math.max(0, pageIndex);
+    renderPager();
+    renderSkeletonList();
+
+    const from = currentPage * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    $("load-status").textContent = `Loading patients ${from + 1}–${to + 1}...`;
+
+    try {
+      const { data, error } = await sb
+        .from("patients")
+        .select(LIST_COLUMNS)
+        .eq("doctor_id", auth.doctor.doctor_id)
+        .order("id", { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      patients = data || [];
+      $("load-status").textContent = "Click Predict on any patient to query the live AI model";
+      render();
+    } catch (err) {
+      $("list").innerHTML = "";
+      message("error-box", `Couldn't load patients: ${err.message}`);
+    } finally {
+      loadingPage = false;
+      renderPager();
+    }
+  }
+
+  function setModalLoading(on, text = "Loading...") {
+    $("result-loader-text").textContent = text;
+    show("result-loader", on);
+  }
+
+  function levelClasses(level) {
+    const l = String(level || "").toLowerCase();
+    if (l === "high") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+    if (l === "medium") return "bg-amber-50 text-amber-700 ring-amber-200";
+    return "bg-rose-50 text-rose-700 ring-rose-200";
+  }
+
+  async function runPrediction(patientSummary) {
+    activePatient = patientSummary;
+    lastPrediction = null;
+    $("result-patient").textContent = `#${patientSummary.id} · ${patientSummary.name || "Unnamed"}`;
+    show("result-error", false);
+    show("result-content", false);
+    show("save-btn", false);
+    setModalLoading(true, "Fetching full patient record...");
+    show("result-modal");
+
+    try {
+      const { data: fullPatient, error } = await sb
+        .from("patients")
+        .select("*")
+        .eq("id", patientSummary.id)
+        .eq("doctor_id", auth.doctor.doctor_id)
+        .single();
+      if (error) throw error;
+
+      setModalLoading(true, "Running prediction on HomeoPredict API...");
+      const headers = { "Content-Type": "application/json" };
+      if (API_KEY) headers["x-api-key"] = API_KEY;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+      const response = await fetch(`${API_BASE}/predict`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ patient: fullPatient }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = payload?.detail?.message || payload?.detail || `API returned status ${response.status}`;
+        throw new Error(msg);
+      }
+
+      const pred = payload.prediction || {};
+      const medName = pred.medicine_name || "Unknown";
+      const medCategory = pred.medicine_category || "Unknown";
+      const confRaw = Number(pred.confidence ?? 0);
+      const confPct = Math.round(confRaw * 10000) / 100;
+      const confLevel = pred.confidence_level || "low";
+
+      lastPrediction = { medicine_name: medName, medicine_category: medCategory };
+
+      $("res-name").textContent = medName;
+      $("res-category").textContent = medCategory;
+      $("res-confidence").textContent = `${confPct.toFixed(2)}%`;
+      $("res-bar-label").textContent = `${confPct.toFixed(1)}%`;
+      $("res-bar").style.width = `${Math.min(100, Math.max(0, confPct))}%`;
+
+      const lvlEl = $("res-level");
+      lvlEl.textContent = `${confLevel.charAt(0).toUpperCase() + confLevel.slice(1)} confidence`;
+      lvlEl.className = `inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${levelClasses(confLevel)}`;
+
+      const topk = Array.isArray(payload.top_k) ? payload.top_k.slice(1, 5) : [];
+      if (topk.length) {
+        $("res-topk").innerHTML = topk.map(item => {
+          const pct = (Number(item.probability || 0) * 100).toFixed(2);
+          return `<div class="flex items-center justify-between rounded-xl bg-white px-3.5 py-2 text-xs ring-1 ring-slate-200/70">
+            <span class="font-semibold text-ink">${escapeHtml(item.medicine_name)} <span class="font-normal text-slate-400">· ${escapeHtml(item.medicine_category)}</span></span>
+            <span class="font-bold tabular-nums text-slate-600">${pct}%</span>
+          </div>`;
+        }).join("");
+        show("res-topk-wrap", true);
+      } else {
+        show("res-topk-wrap", false);
+      }
+
+      $("res-notice").textContent = payload.notice || "Decision-support only. Final prescription must be made by a qualified practitioner.";
+      show("result-content", true);
+      show("save-btn", true);
+      setApiHealthState(true);
+    } catch (err) {
+      const msg = err.name === "AbortError" ? "Request timed out while waiting for the API. Please try again." : err.message;
+      message("result-error", msg);
+    } finally {
+      setModalLoading(false);
+    }
+  }
+
+  $("save-btn").addEventListener("click", async () => {
+    if (!activePatient || !lastPrediction || !auth) return;
+    setModalLoading(true, "Saving prediction to patient...");
+    const changes = {
+      predicted_medicine_type: lastPrediction.medicine_category,
+      predicted_medicine_name: lastPrediction.medicine_name,
+      prediction_verified: 1
+    };
+    const { error } = await sb
+      .from("patients")
+      .update(changes)
+      .eq("id", activePatient.id)
+      .eq("doctor_id", auth.doctor.doctor_id);
+    setModalLoading(false);
+    if (error) return message("result-error", error.message);
+
+    Object.assign(activePatient, changes);
+    show("result-modal", false);
+    render();
+    message("notice", `Saved ${lastPrediction.medicine_name} (${lastPrediction.medicine_category}) to #${activePatient.id}.`);
+  });
+
+  function closeModal() {
+    setModalLoading(false);
+    show("result-modal", false);
+  }
+  $("close-btn").addEventListener("click", closeModal);
+  $("x-close-btn").addEventListener("click", closeModal);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+  $("prev-btn").addEventListener("click", () => loadPage(currentPage - 1));
+  $("next-btn").addEventListener("click", () => loadPage(currentPage + 1));
+  document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => { filter = b.dataset.type; if (auth) render(); }));
+  $("search-input").addEventListener("input", () => { if (auth) render(); });
+
+  function setApiHealthState(online) {
+    $("api-dot").className = `h-2 w-2 rounded-full ${online ? "bg-emerald-400" : "bg-amber-300"}`;
+    $("api-status").textContent = online ? "API online" : "API warming up";
+  }
+
+  async function pingApiHealth() {
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      setApiHealthState(res.ok);
+    } catch {
+      setApiHealthState(false);
+    }
+  }
+
+  (async () => {
+    const session = await requireAuth();
+    if (!session) return;
+    $("sidebar-doctor-name").textContent = session.doctor.doctor_name;
+    $("sidebar-doctor-user").textContent = `@${session.doctor.username}`;
+
+    pingApiHealth();
+
+    try {
+      auth = session;
+      totalCount = await fetchTotalCount(session.doctor.doctor_id);
+      const countEl = $("patient-count");
+      countEl.textContent = totalCount;
+      countEl.classList.remove("skel");
+      await loadPage(0);
+    } catch (err) {
+      $("patient-count").textContent = "0";
+      $("patient-count").classList.remove("skel");
+      $("list").innerHTML = "";
+      message("error-box", `Couldn't load patients: ${err.message}`);
+    }
+  })();
+</script>
+</body>
+</html>
