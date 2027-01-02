@@ -51,19 +51,19 @@ tailwind.config = {
   .nav-active i { @apply text-teal-300; }
   .btn { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40; }
   .btn-primary { @apply bg-brand text-white enabled:hover:bg-teal-800; }
-  .btn-plain { @apply border border-slate-200 bg-white text-slate-700 enabled:hover:bg-slate-50; }
+  .btn-plain { @apply border border-slate-400 bg-white text-slate-700 enabled:hover:bg-slate-50; }
   .btn-soft { @apply h-8 bg-teal-50 px-3 text-xs font-semibold text-brand hover:bg-brand hover:text-white; }
   .btn-danger { @apply text-rose-600 hover:bg-rose-50; }
   .icon-btn { @apply grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink; }
   .seg { @apply rounded-md px-3 py-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-ink; }
   .seg[aria-pressed="true"] { @apply bg-white text-ink shadow-sm; }
-  .field { @apply mt-1.5 block h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal focus:border-brand focus:outline-none focus:ring-2 focus:ring-teal-500/20; }
+  .field { @apply mt-1.5 block h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-normal focus:border-brand focus:outline-none focus:ring-2 focus:ring-teal-500/20; }
   .modal { @apply fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 animate-fadeIn sm:items-center sm:p-4; }
   .modal.hidden { display: none; }
   .panel { @apply relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl animate-fadeUp sm:rounded-2xl; }
-  .panel-head { @apply flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4; }
+  .panel-head { @apply flex items-start justify-between gap-3 border-b border-slate-300 px-5 py-4; }
   .panel-body { @apply min-h-0 space-y-4 overflow-y-auto px-5 py-4; }
-  .panel-foot { @apply flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3; }
+  .panel-foot { @apply flex flex-wrap items-center justify-end gap-2 border-t border-slate-300 bg-slate-50/70 px-5 py-3; }
   .error { @apply rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700; }
   .sort-btn { @apply inline-flex cursor-pointer select-none items-center gap-1.5 text-left text-xs font-medium text-slate-500 hover:text-ink; }
   .sort-btn[aria-sort="ascending"], .sort-btn[aria-sort="descending"] { @apply font-semibold text-ink; }
@@ -132,21 +132,21 @@ tailwind.config = {
 </aside>
 
   <main class="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-6 p-5 sm:p-8">
-    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
-      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-[#14103a] via-[#2a2170] to-[#4c3fc4] p-6 text-white shadow-lift sm:p-8">
+      <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-fuchsia-400/30 blur-3xl"></div>
       <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-100 ring-1 ring-white/15 backdrop-blur"><i class="fas fa-user-friends"></i>Patient records</p>
+          <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100 ring-1 ring-white/15 backdrop-blur"><i class="fas fa-user-friends"></i>Patient records</p>
           <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Patients (<span id="patient-count" class="skel inline-block min-w-[3.5rem]">0000</span>)</h1>
-          <p id="load-status" class="mt-2 max-w-md text-sm text-teal-50/80">Review cases, predict remedies and manage records</p>
+          <p id="load-status" class="mt-2 max-w-md text-sm text-indigo-50/80">Review cases, predict remedies and manage records</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-          <div class="flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-teal-50 ring-1 ring-white/15 backdrop-blur">
+          <div class="flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-indigo-50 ring-1 ring-white/15 backdrop-blur">
             <span id="api-dot" class="h-2 w-2 rounded-full bg-amber-300"></span>
             <span id="api-status">API ready</span>
           </div>
-          <a href="add_patient.html" class="group relative overflow-hidden rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-brand shadow-lg shadow-black/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
-            <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-teal-100 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
+          <a href="add_patient.html" class="group relative overflow-hidden rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-indigo-900 shadow-lg shadow-black/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+            <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-indigo-100 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
             <span class="relative"><i class="fas fa-plus mr-2 transition-transform duration-300 group-hover:rotate-90"></i>Add patient</span>
           </a>
         </div>
@@ -156,7 +156,7 @@ tailwind.config = {
     <div id="error-box" role="alert" class="hidden error"></div>
     <div id="notice" role="status" class="hidden fixed bottom-5 left-4 right-4 z-[60] rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-xl sm:left-auto sm:max-w-sm"></div>
 
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <section class="overflow-hidden rounded-2xl border border-slate-400 bg-white">
       <div class="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
         <div class="inline-flex self-start rounded-lg bg-slate-100 p-1">
           <button type="button" class="filter-btn seg" data-type="all" aria-pressed="true">All types</button>
@@ -165,17 +165,17 @@ tailwind.config = {
         </div>
         <span class="relative block w-full sm:w-80">
           <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-          <input id="search-input" type="search" aria-label="Search patients" placeholder="Search by ID, name or remedy" class="h-9 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-teal-500/20" />
+          <input id="search-input" type="search" aria-label="Search patients" placeholder="Search by ID, name or remedy" class="h-9 w-full rounded-lg border border-slate-400 pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-teal-500/20" />
         </span>
       </div>
 
-      <div class="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+      <div class="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-slate-300 px-4 py-2.5 text-xs text-slate-500">
         <p><span class="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500"></span><strong class="font-semibold text-ink">Verified</strong> medicine clinically confirmed</p>
         <p><span class="mr-1.5 inline-block h-2 w-2 rounded-full bg-indigo-500"></span><strong class="font-semibold text-ink">Pending</strong> medicine saved, awaiting sign-off</p>
         <p><span class="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-500"></span><strong class="font-semibold text-ink">Draft</strong> no medicine saved yet</p>
       </div>
 
-      <div class="row-grid hidden border-y border-slate-200 bg-slate-50 px-4 py-2.5 xl:grid">
+      <div class="row-grid hidden border-y border-slate-400 bg-slate-50 px-4 py-2.5 xl:grid">
           <button type="button" class="sort-btn" data-sort="id" aria-sort="descending">ID <i class="fas fa-sort-down text-[10px]"></i></button>
           <button type="button" class="sort-btn" data-sort="name" aria-sort="none">Name <i class="fas fa-sort opacity-50 text-[10px]"></i></button>
           <button type="button" class="sort-btn" data-sort="age" aria-sort="none">Age <i class="fas fa-sort opacity-50 text-[10px]"></i></button>
@@ -185,9 +185,9 @@ tailwind.config = {
           <span class="text-right text-xs font-medium text-slate-500">Actions</span>
       </div>
 
-      <div id="list" class="divide-y divide-slate-100 border-t border-slate-100 xl:border-t-0"></div>
+      <div id="list" class="divide-y divide-slate-300 border-t border-slate-300 xl:border-t-0"></div>
 
-      <div id="group-bar" class="hidden flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+      <div id="group-bar" class="hidden flex-wrap items-center justify-between gap-3 border-t border-slate-400 px-4 py-3">
         <p id="group-info" class="text-xs text-slate-500"></p>
         <div id="group-buttons" class="flex flex-wrap gap-2"></div>
       </div>
@@ -198,7 +198,7 @@ tailwind.config = {
 <div id="prediction-modal" class="hidden modal">
   <div role="dialog" aria-modal="true" aria-labelledby="prediction-title" class="panel sm:max-w-lg">
     <div id="prediction-loader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-white/95 p-6 text-center">
-      <span class="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-brand"></span>
+      <span class="h-8 w-8 animate-spin rounded-full border-2 border-slate-400 border-t-brand"></span>
       <p id="prediction-loader-text" class="text-sm font-semibold">Fetching patient record...</p>
       <p class="text-xs text-slate-500">The first request can take 30–60 seconds while the API wakes up.</p>
     </div>
@@ -222,7 +222,7 @@ tailwind.config = {
           </div>
           <span id="res-level" class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1">—</span>
         </div>
-        <dl class="grid grid-cols-2 divide-x divide-slate-200 rounded-lg border border-slate-200">
+        <dl class="grid grid-cols-2 divide-x divide-slate-400 rounded-lg border border-slate-400">
           <div class="px-3 py-2.5"><dt class="text-xs text-slate-500">Category</dt><dd id="res-category" class="mt-0.5 text-sm font-semibold tabular-nums">—</dd></div>
           <div class="px-3 py-2.5"><dt class="text-xs text-slate-500">Confidence</dt><dd id="res-confidence" class="mt-0.5 text-sm font-semibold tabular-nums">—</dd></div>
         </dl>
@@ -232,12 +232,12 @@ tailwind.config = {
         </div>
         <div id="res-topk-wrap" class="hidden">
           <p class="mb-1 text-xs font-semibold text-slate-500">Other matches</p>
-          <div id="res-topk" class="divide-y divide-slate-100"></div>
+          <div id="res-topk" class="divide-y divide-slate-300"></div>
         </div>
         <p id="res-notice" class="text-xs text-slate-500"></p>
       </div>
 
-      <div class="space-y-3 border-t border-slate-100 pt-4">
+      <div class="space-y-3 border-t border-slate-300 pt-4">
         <div class="flex items-center justify-between gap-2">
           <p class="text-sm font-semibold">Your selection</p>
           <button type="button" id="rerun-ai-btn" class="text-xs font-semibold text-brand hover:underline"><i class="fas fa-rotate-right mr-1"></i>Retry model</button>
