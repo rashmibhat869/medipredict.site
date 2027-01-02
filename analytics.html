@@ -52,8 +52,9 @@ tailwind.config = {
   .nav-active i { @apply text-teal-300; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95; }
   .btn-on { @apply bg-gradient-to-r from-brand to-teal-600 text-white shadow-md shadow-teal-700/25; }
-  .btn-off { @apply border border-slate-200 bg-white text-ink shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-brand; }
-  .card { @apply relative rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft transition-all duration-300 hover:shadow-lift; }
+  .btn-off { @apply border border-slate-400 bg-white text-ink shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-brand; }
+  .btn-primary { @apply bg-gradient-to-r from-brand to-teal-600 text-white shadow-md shadow-teal-700/25 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed; }
+  .card { @apply relative rounded-2xl border border-slate-400 bg-white p-5 shadow-soft transition-all duration-300 hover:shadow-lift; }
   .sec-title { @apply flex items-center gap-3 text-xl font-extrabold tracking-tight; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
 </style>
@@ -127,7 +128,7 @@ tailwind.config = {
 
   <main class="mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-8 p-5 sm:p-8">
 
-    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-[#134e5e] to-brand p-6 text-white shadow-lift sm:p-8">
+    <header class="dots relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-[#14103a] via-[#2a2170] to-[#4c3fc4] p-6 text-white shadow-lift sm:p-8">
       <div class="pointer-events-none absolute -right-10 -top-10 h-56 w-56 animate-floaty rounded-full bg-teal-300/20 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-16 right-1/3 h-48 w-48 animate-floaty rounded-full bg-white/10 blur-3xl [animation-delay:-3s]"></div>
       <div class="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -144,6 +145,10 @@ tailwind.config = {
       </div>
     </header>
 
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-400 bg-white px-4 py-3 shadow-soft">
+      <p id="snap-info" role="status" class="text-sm font-medium">Looking for saved analytics…</p>
+      <button id="refresh-btn" class="btn btn-off" disabled><i class="fas fa-rotate"></i>Recalculate</button>
+    </div>
     <div id="error-box" role="alert" class="hidden animate-shake rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
     <div id="empty-box" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
       <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><i class="fas fa-chart-pie text-xl"></i></span>
@@ -155,6 +160,10 @@ tailwind.config = {
     <section id="insights" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></section>
 
     <div id="sections" class="space-y-10"></div>
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-400 bg-white p-5 shadow-soft">
+      <p id="save-msg" role="status" class="text-sm text-slate-600">Save these results so the page opens quickly next time.</p>
+      <button id="save-btn" class="btn btn-primary px-6 py-3" disabled><i class="fas fa-floppy-disk"></i>Save analytics</button>
+    </div>
   </main>
 </div>
 
@@ -255,7 +264,7 @@ tailwind.config = {
   function cardHtml(c) {
     return `
       <article data-chart="${c.id}" class="card reveal ${c.span || ""}">
-        <div class="mb-4 flex items-start gap-3">
+        <div class="mb-4 flex items-start gap-3 border-b border-slate-300 pb-3">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-brand ring-1 ring-teal-100"><i class="fas ${c.i}"></i></span>
           <div class="min-w-0"><h3 class="font-bold leading-tight tracking-tight">${c.t}</h3><p class="text-xs text-slate-500">${c.s}</p></div>
         </div>
@@ -280,7 +289,7 @@ tailwind.config = {
           <div class="flex flex-wrap items-center gap-2">
             <span class="relative block w-full sm:w-56">
               <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-              <input id="med-search" type="search" placeholder="Search remedy" aria-label="Search remedy" class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm transition-all placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
+              <input id="med-search" type="search" placeholder="Search remedy" aria-label="Search remedy" class="w-full rounded-xl border border-slate-400 bg-white py-2 pl-9 pr-3 text-sm shadow-sm transition-all placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15" />
             </span>
             <div id="med-scope" class="flex gap-2" role="group" aria-label="Prediction scope">
               <button class="btn btn-on" data-s="all">All predictions</button>
@@ -294,7 +303,7 @@ tailwind.config = {
 
   $("sections").innerHTML = SECTIONS.map(sec => `
     <section>
-      <h2 class="sec-title mb-5"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white shadow-md shadow-teal-700/25"><i class="fas ${sec.icon}"></i></span>${sec.title}</h2>
+      <h2 class="sec-title mb-5 border-b-2 border-slate-300 pb-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white shadow-md shadow-teal-700/25"><i class="fas ${sec.icon}"></i></span>${sec.title}</h2>
       <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         ${sec.custom === "medicine" ? medicineCardHtml() : ""}
         ${sec.cards.map(cardHtml).join("")}
@@ -310,7 +319,7 @@ tailwind.config = {
   const drawn = new Set();
   const visible = new Set();
   const builders = {};
-  let all = [], D = null, filter = "all", scope = "all", medSearch = "";
+  let all = null, views = {}, dry = false, D = null, filter = "all", scope = "all", medSearch = "";
 
   const yes = (v) => [1, "1", "Yes", "yes", true].includes(v);
   const no = (v) => [0, "0", "No", "no", false].includes(v);
@@ -319,6 +328,17 @@ tailwind.config = {
   const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
   const hasPred = (r) => !!(r.predicted_medicine_name && String(r.predicted_medicine_name).trim());
   const isVer = (r) => Number(r.prediction_verified) === 1;
+
+  const FILTERS = ["all", "Type 1", "Type 2"];
+  const S = (k, fn) => (D.v[k] ??= fn());
+  function view(f) {
+    let rows;
+    return {
+      v: (views[f] ??= {}),
+      get rows() { return rows ??= all.filter(r => f === "all" || r.diabetes_type === f); },
+      get med() { return S("med_" + scope, () => medicineStats(this.rows)); }
+    };
+  }
 
   function tally(rows, fn) {
     const m = new Map();
@@ -349,6 +369,7 @@ tailwind.config = {
   const WGT = [["Under 50", v => v < 50], ["50–64", v => v < 65], ["65–79", v => v < 80], ["80–99", v => v < 100], ["100+", () => true]];
 
   function mk(id, type, data, options) {
+    if (dry) return;
     const el = $("c-" + id);
     if (!el) return;
     charts.get(id)?.destroy();
@@ -398,12 +419,11 @@ tailwind.config = {
   }
 
   function rateChart(id, fields, color) {
-    const rows = D.rows;
-    const stats = fields.map(([f, l]) => {
+    const stats = S(id, () => { const rows = D.rows; return fields.map(([f, l]) => {
       let y = 0, a = 0;
       rows.forEach(r => { if (yes(r[f])) { y++; a++; } else if (no(r[f])) a++; });
       return { l, y, a, p: pct(y, a) };
-    });
+    }); });
     barChart(id, stats.map(s => s.l), [{
       data: stats.map(s => s.p),
       backgroundColor: stats.map((_, i) => color[i % color.length])
@@ -426,7 +446,7 @@ tailwind.config = {
     const types = ["Type 1", "Type 2"];
     barChart(id, labels, types.map((t, i) => ({
       label: t,
-      data: rowsFn(D.rows.filter(r => r.diabetes_type === t)),
+      data: S(id + t, () => rowsFn(D.rows.filter(r => r.diabetes_type === t))),
       backgroundColor: i ? C.teal : C.sky
     })), { stacked: true, legend: true });
   }
@@ -440,7 +460,9 @@ tailwind.config = {
     const names = new Set([...Object.keys(MED_TYPE_OF), ...counts.keys()]);
     const list = [...names].map(n => ({ name: n, count: counts.get(n) || 0, type: typeOf[n] || MED_TYPE_OF[n] || "Not stated" }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-    return { list, total: pool.length, pool };
+    const src = ordered(tally(pool, r => typeLabel(r.predicted_medicine_type || MED_TYPE_OF[String(r.predicted_medicine_name).trim()])));
+    const byType = FILTERS.slice(1).map(t => list.filter(m => m.count).slice(0, 8).map(m => pool.filter(r => String(r.predicted_medicine_name).trim() === m.name && r.diabetes_type === t).length));
+    return { list, total: pool.length, src, byType };
   }
 
   function renderMedList() {
@@ -457,7 +479,7 @@ tailwind.config = {
       const p = pct(m.count, total);
       const [pill, gradient] = styleOf(m.type);
       return `
-        <li class="group">
+        <li class="group rounded-xl border border-slate-300 p-3 hover:border-brand">
           <div class="flex items-center gap-3">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ${m.count ? "bg-ink text-white" : "bg-slate-100 text-slate-400"} text-xs font-bold tabular-nums">${rank}</span>
             <div class="min-w-0 flex-1">
@@ -482,21 +504,21 @@ tailwind.config = {
   }
 
   builders.age = () => {
-    const data = bucket(D.rows, r => r.age, AGE);
+    const data = S("age", () => bucket(D.rows, r => r.age, AGE));
     const total = data.reduce((a, b) => a + b, 0);
     barChart("age", AGE.map(a => a[0]), [{ data, backgroundColor: grad(C.teal2, C.teal) }], { tip: (c) => ` ${c.raw} patients (${pct(c.raw, total)}%)` });
   };
   builders.sex = () => {
-    const [l, d] = ordered(tally(D.rows, r => r.sex ? String(r.sex).trim() : ""), ["Male", "Female"]);
+    const [l, d] = S("sex", () => ordered(tally(D.rows, r => r.sex ? String(r.sex).trim() : ""), ["Male", "Female"]));
     doughnut("sex", l, d, [C.sky, C.pink, C.slate]);
   };
   builders.type = () => {
-    const [l, d] = ordered(tally(D.rows, r => r.diabetes_type), ["Type 1", "Type 2"]);
+    const [l, d] = S("type", () => ordered(tally(D.rows, r => r.diabetes_type), ["Type 1", "Type 2"]));
     doughnut("type", l, d, [C.sky, C.teal, C.slate]);
   };
   builders.age_type = () => stackedByType("age_type", AGE.map(a => a[0]), rows => bucket(rows, r => r.age, AGE));
   builders.marital = () => {
-    const [l, d] = ordered(tally(D.rows, r => r.marital_status), ["Single", "Married"]);
+    const [l, d] = S("marital", () => ordered(tally(D.rows, r => r.marital_status), ["Single", "Married"]));
     doughnut("marital", l, d, [C.amber, C.indigo, C.slate]);
   };
   builders.sex_type = () => {
@@ -504,7 +526,7 @@ tailwind.config = {
     stackedByType("sex_type", sexes, rows => sexes.map(s => rows.filter(r => r.sex === s).length));
   };
   builders.social = () => {
-    const [l, d] = ordered(tally(D.rows, r => r.social_status), ["Below poverty", "Middle class", "Rich class"]);
+    const [l, d] = S("social", () => ordered(tally(D.rows, r => r.social_status), ["Below poverty", "Middle class", "Rich class"]));
     barChart("social", l, [{ data: d, backgroundColor: [C.rose, C.teal2, C.indigo] }]);
   };
 
@@ -516,8 +538,7 @@ tailwind.config = {
     }], { horizontal: true, suffix: "%", tip: (c) => ` ${c.raw}% (${top[c.dataIndex].count} patients)` });
   };
   builders.med_type = () => {
-    const map = tally(D.med.pool, r => typeLabel(r.predicted_medicine_type || MED_TYPE_OF[String(r.predicted_medicine_name).trim()]));
-    const [l, d] = ordered(map);
+    const [l, d] = D.med.src;
     doughnut("med_type", l, d, [C.emerald, C.amber, C.sky, C.violet, C.slate]);
   };
   builders.med_by_type = () => {
@@ -525,31 +546,33 @@ tailwind.config = {
     const types = ["Type 1", "Type 2"];
     barChart("med_by_type", top.map(m => m.name), types.map((t, i) => ({
       label: t,
-      data: top.map(m => D.med.pool.filter(r => String(r.predicted_medicine_name).trim() === m.name && r.diabetes_type === t).length),
+      data: D.med.byType[i],
       backgroundColor: i ? C.teal : C.sky
     })), { horizontal: true, legend: true });
   };
   builders.status = () => {
-    const predicted = D.rows.filter(hasPred);
-    const ver = predicted.filter(isVer).length;
-    doughnut("status", ["Verified", "Draft", "Not predicted"], [ver, predicted.length - ver, D.rows.length - predicted.length], [C.emerald, C.amber, "#cbd5e1"]);
+    const counts = S("status", () => {
+      const predicted = D.rows.filter(hasPred), ver = predicted.filter(isVer).length;
+      return [ver, predicted.length - ver, D.rows.length - predicted.length];
+    });
+    doughnut("status", ["Verified", "Draft", "Not predicted"], counts, [C.emerald, C.amber, "#cbd5e1"]);
   };
 
-  builders.duration = () => barChart("duration", DUR.map(a => a[0]), [{ data: bucket(D.rows, r => r.diabetes_duration, DUR), backgroundColor: grad(C.indigo, "#a5b4fc") }]);
-  builders.sugar = () => barChart("sugar", SUG.map(a => a[0]), [{ data: bucket(D.rows, r => r.blood_sugar_range, SUG), backgroundColor: [C.emerald, C.teal2, C.amber, C.rose, "#be123c"] }]);
-  builders.weight = () => barChart("weight", WGT.map(a => a[0]), [{ data: bucket(D.rows, r => r.weight, WGT), backgroundColor: grad(C.violet, "#c4b5fd") }]);
+  builders.duration = () => barChart("duration", DUR.map(a => a[0]), [{ data: S("duration", () => bucket(D.rows, r => r.diabetes_duration, DUR)), backgroundColor: grad(C.indigo, "#a5b4fc") }]);
+  builders.sugar = () => barChart("sugar", SUG.map(a => a[0]), [{ data: S("sugar", () => bucket(D.rows, r => r.blood_sugar_range, SUG)), backgroundColor: [C.emerald, C.teal2, C.amber, C.rose, "#be123c"] }]);
+  builders.weight = () => barChart("weight", WGT.map(a => a[0]), [{ data: S("weight", () => bucket(D.rows, r => r.weight, WGT)), backgroundColor: grad(C.violet, "#c4b5fd") }]);
   builders.thermal = () => {
-    const [l, d] = ordered(tally(D.rows, r => r.thermal_inference), ["Hot patient", "Chilly patient", "Ambithermal patient"]);
+    const [l, d] = S("thermal", () => ordered(tally(D.rows, r => r.thermal_inference), ["Hot patient", "Chilly patient", "Ambithermal patient"]));
     doughnut("thermal", l, d, [C.rose, C.sky, C.amber, C.slate]);
   };
   builders.sleep = () => {
-    const [l, d] = ordered(tally(D.rows, r => r.sleep), ["Sound sleep", "Disturbed sleep", "Sleeplessness"]);
+    const [l, d] = S("sleep", () => ordered(tally(D.rows, r => r.sleep), ["Sound sleep", "Disturbed sleep", "Sleeplessness"]));
     barChart("sleep", l, [{ data: d, backgroundColor: [C.emerald, C.amber, C.rose] }]);
   };
   builders.thirst = () => {
-    const rows = D.rows;
+    const stats = S("thirst", () => { const rows = D.rows;
     const items = [["Increased thirst", r => r.thirst === "Increased", r => !!r.thirst], ["Decreased thirst", r => r.thirst === "Decreased", r => !!r.thirst], ["Increased appetite", r => r.appetite === "Increased", r => !!r.appetite], ["Diminished appetite", r => r.appetite === "Diminished", r => !!r.appetite], ["Profuse perspiration", r => r.perspiration === "Profuse", r => !!r.perspiration], ["Increased micturition", r => r.micturation === "Increased", r => !!r.micturation]];
-    const stats = items.map(([l, t, a]) => { const answered = rows.filter(a).length; const y = rows.filter(t).length; return { l, y, answered, p: pct(y, answered) }; });
+    return items.map(([l, t, a]) => { const answered = rows.filter(a).length; const y = rows.filter(t).length; return { l, y, answered, p: pct(y, answered) }; }); });
     barChart("thirst", stats.map(s => s.l), [{ data: stats.map(s => s.p), backgroundColor: PALETTE }], {
       horizontal: true, suffix: "%", max: 100, tip: (c) => ` ${c.raw}% (${stats[c.dataIndex].y} of ${stats[c.dataIndex].answered})`
     });
@@ -560,10 +583,10 @@ tailwind.config = {
   builders.family = () => rateChart("family", [["father_history", "Father"], ["mother_history", "Mother"], ["brother_history", "Brother"], ["sister_history", "Sister"]], [C.indigo, C.pink, C.sky, C.amber]);
 
   builders.monthly = () => {
-    const map = tally(D.rows, r => {
+    const map = new Map(S("monthly", () => [...tally(D.rows, r => {
       const raw = String(r.submission_date || r.created_at || "");
       return /^\d{4}-\d{2}/.test(raw) ? raw.slice(0, 7) : null;
-    });
+    })]));
     if (!map.size) {
       mk("monthly", "line", { labels: [], datasets: [] }, { responsive: true, maintainAspectRatio: false });
       return;
@@ -624,13 +647,14 @@ tailwind.config = {
   }
 
   function renderKpis() {
+    const items = S("kpis", () => {
     const rows = D.rows;
     const predicted = rows.filter(hasPred);
     const verified = predicted.filter(isVer);
     const ages = rows.map(r => num(r.age)).filter(v => v !== null);
     const durs = rows.map(r => num(r.diabetes_duration)).filter(v => v !== null);
     const sugars = rows.map(r => num(r.blood_sugar_range)).filter(v => v !== null && v > 0);
-    const items = [
+    return [
       ["Total patients", rows.length, 0, "", "fa-user-friends", "teal"],
       ["Average age", avg(ages), 1, " yrs", "fa-cake-candles", "sky"],
       ["Avg diabetes duration", avg(durs), 1, " yrs", "fa-hourglass-half", "indigo"],
@@ -638,6 +662,7 @@ tailwind.config = {
       ["Predictions verified", pct(verified.length, predicted.length), 1, "%", "fa-circle-check", "emerald"],
       ["Avg blood sugar", avg(sugars), 0, " mg/dL", "fa-vial", "rose"]
     ];
+    });
     const tones = {
       teal: "bg-teal-50 text-brand ring-teal-100 group-hover:bg-brand",
       sky: "bg-sky-50 text-sky-600 ring-sky-100 group-hover:bg-sky-500",
@@ -647,7 +672,7 @@ tailwind.config = {
       rose: "bg-rose-50 text-rose-600 ring-rose-100 group-hover:bg-rose-500"
     };
     $("kpis").innerHTML = items.map(([l, , , , icon, tone], i) => `
-      <div style="animation-delay:${i * 70}ms" class="group animate-fadeUp rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+      <div style="animation-delay:${i * 70}ms" class="group animate-fadeUp rounded-2xl border border-slate-400 bg-white p-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
         <div class="flex items-start justify-between gap-2">
           <p class="text-xs font-medium leading-tight text-slate-500">${l}</p>
           <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm ring-1 transition-all duration-300 group-hover:rotate-6 group-hover:text-white ${tones[tone]}"><i class="fas ${icon}"></i></span>
@@ -658,6 +683,7 @@ tailwind.config = {
   }
 
   function renderInsights() {
+    const items = S("insights", () => {
     const rows = D.rows;
     const top = D.med.list.find(m => m.count);
     const [ageL, ageD] = [AGE.map(a => a[0]), bucket(rows, r => r.age, AGE)];
@@ -668,12 +694,13 @@ tailwind.config = {
     const [tl, td] = ordered(typeMap);
     const sexTotal = sd.reduce((a, b) => a + b, 0);
     const typeTotal = td.reduce((a, b) => a + b, 0);
-    const items = [
+    return [
       ["fa-trophy", "Most predicted remedy", top ? `${top.name} · ${pct(top.count, D.med.total)}%` : "No predictions yet", "from-brand to-teal-500"],
       ["fa-cake-candles", "Largest age group", ageD[maxAge] ? `${ageL[maxAge]} · ${pct(ageD[maxAge], ageD.reduce((a, b) => a + b, 0))}%` : "No age data", "from-sky-500 to-indigo-500"],
       ["fa-venus-mars", "Gender majority", sl.length ? `${sl[0]} · ${pct(sd[0], sexTotal)}%` : "No data", "from-violet-500 to-fuchsia-500"],
       ["fa-droplet", "Most common type", tl.length ? `${tl[0]} · ${pct(td[0], typeTotal)}%` : "No data", "from-amber-500 to-orange-500"]
     ];
+    });
     $("insights").innerHTML = items.map(([icon, label, value, g], i) => `
       <div style="animation-delay:${i * 80 + 200}ms" class="animate-fadeUp relative overflow-hidden rounded-2xl bg-gradient-to-br ${g} p-5 text-white shadow-lg transition-transform duration-300 hover:-translate-y-1">
         <i class="fas ${icon} absolute -right-2 -top-2 text-6xl text-white/15"></i>
@@ -683,9 +710,8 @@ tailwind.config = {
   }
 
   function renderAll() {
-    const rows = all.filter(r => filter === "all" || r.diabetes_type === filter);
-    D = { rows, med: medicineStats(rows) };
-    $("empty-box").classList.toggle("hidden", rows.length > 0);
+    D = view(filter);
+    $("empty-box").classList.toggle("hidden", S("n", () => D.rows.length) > 0);
     renderKpis();
     renderInsights();
     renderMedList();
@@ -703,7 +729,7 @@ tailwind.config = {
   document.querySelectorAll("#med-scope .btn").forEach(b => b.addEventListener("click", () => {
     scope = b.dataset.s;
     document.querySelectorAll("#med-scope .btn").forEach(x => x.className = `btn ${x === b ? "btn-on" : "btn-off"}`);
-    if (D) { D.med = medicineStats(D.rows); renderMedList(); ["med_top", "med_type", "med_by_type"].forEach(id => { charts.get(id)?.destroy(); charts.delete(id); drawn.delete(id); if (visible.has(id)) ensure(id); }); }
+    if (D) { renderMedList(); ["med_top", "med_type", "med_by_type"].forEach(id => { charts.get(id)?.destroy(); charts.delete(id); drawn.delete(id); if (visible.has(id)) ensure(id); }); }
   }));
   $("med-search").addEventListener("input", (e) => { medSearch = e.target.value; if (D) renderMedList(); });
 
@@ -720,6 +746,69 @@ tailwind.config = {
     $("error-box").classList.remove("hidden");
   }
 
+  let doctorId;
+
+  async function recalculate() {
+    $("refresh-btn").disabled = $("save-btn").disabled = true;
+    $("error-box").classList.add("hidden");
+    $("snap-info").textContent = "Calculating from patient records. This can take several minutes.";
+    try {
+      let rows = [];
+      while (true) {
+        const { data, error } = await sb.from("patients").select("*").eq("doctor_id", doctorId)
+          .order("id", { ascending: false }).range(rows.length, rows.length + 999);
+        if (error) throw error;
+        rows = rows.concat(data);
+        const msg = `Loaded ${rows.length} patient records...`;
+        $("snap-info").textContent = msg;
+        if ($("loader-sub")) $("loader-sub").textContent = msg;
+        if (data.length < 1000) break;
+      }
+      all = rows;
+      views = {};
+      renderAll();
+      $("snap-info").textContent = `Fresh results from ${rows.length} patients, not saved yet.`;
+      $("save-msg").textContent = "Save these results so the page opens quickly next time.";
+      $("save-btn").disabled = false;
+    } catch (err) {
+      $("snap-info").textContent = "Calculation did not finish.";
+      $("error-box").textContent = `Couldn't load patient data: ${err.message || "request failed"}`;
+      $("error-box").classList.remove("hidden");
+      if (!D) { $("kpis").innerHTML = ""; document.querySelectorAll(".sk").forEach(x => x.remove()); }
+    }
+    $("refresh-btn").disabled = false;
+  }
+
+  async function saveAnalytics() {
+    $("save-btn").disabled = $("refresh-btn").disabled = true;
+    $("save-msg").textContent = "Saving...";
+    const f0 = filter, s0 = scope;
+    try {
+      dry = true;
+      for (filter of FILTERS) for (scope of ["all", "verified"]) {
+        D = view(filter);
+        S("n", () => D.rows.length);
+        D.med;
+        Object.values(builders).forEach(build => build());
+        renderKpis();
+        renderInsights();
+      }
+      dry = false; filter = f0; scope = s0;
+      renderAll();
+      const { error } = await sb.from("analytics_snapshots").insert({ doctor_id: doctorId, patient_count: all.length, data: { v: 1, views } });
+      if (error) throw error;
+      $("save-msg").textContent = "Analytics saved.";
+      $("snap-info").textContent = `Saved just now (${all.length} patients).`;
+    } catch (err) {
+      dry = false; filter = f0; scope = s0;
+      $("save-msg").textContent = `Couldn't save: ${err.message}. Try again.`;
+      $("save-btn").disabled = false;
+    }
+    $("refresh-btn").disabled = false;
+  }
+  $("save-btn").addEventListener("click", saveAnalytics);
+  $("refresh-btn").addEventListener("click", recalculate);
+
   (async () => {
     let auth;
     try {
@@ -731,30 +820,30 @@ tailwind.config = {
     if (!auth) return;
     $("sidebar-doctor-name").textContent = auth.doctor.doctor_name;
     $("sidebar-doctor-user").textContent = `@${auth.doctor.username}`;
-    $("loader-sub").textContent = "Loading patient records...";
-
-    let rows = [];
+    doctorId = auth.doctor.doctor_id;
+    $("loader-sub").textContent = "Looking for saved analytics...";
+    let saved = null;
     try {
-      while (true) {
-        const { data, error } = await sb
-          .from("patients")
-          .select("*")
-          .eq("doctor_id", auth.doctor.doctor_id)
-          .order("id", { ascending: false })
-          .range(rows.length, rows.length + 999);
-        if (error) { hideLoader(); return fail(`Couldn't load patient data: ${error.message}`); }
-        if (!data.length) break;
-        rows = rows.concat(data);
-        if (data.length < 1000) break;
-      }
-    } catch (err) {
-      hideLoader();
-      return fail(`Couldn't load patient data: ${navigator.onLine ? err.message || "request failed" : "you appear to be offline"}`);
-    }
+      const { data, error } = await sb.from("analytics_snapshots").select("data, patient_count, created_at")
+        .eq("doctor_id", doctorId).order("created_at", { ascending: false }).limit(1);
+      if (error) throw error;
+      saved = data[0];
+    } catch (err) { console.warn("Saved analytics unavailable:", err.message); }
 
-    all = rows;
-    hideLoader();
-    renderAll();
+    if (saved?.data?.v === 1) {
+      views = saved.data.views;
+      renderAll();
+      hideLoader();
+      $("refresh-btn").disabled = false;
+      const info = `Saved analytics from ${new Date(saved.created_at).toLocaleString()} (${saved.patient_count} patients).`;
+      $("snap-info").textContent = info;
+      $("save-msg").textContent = "Already saved. Recalculate to save a newer version.";
+      const { count } = await sb.from("patients").select("id", { count: "exact", head: true }).eq("doctor_id", doctorId);
+      if (!all && count != null && count !== saved.patient_count) $("snap-info").textContent = `${info} There are now ${count} patients, so recalculate to update.`;
+    } else {
+      await recalculate();
+      hideLoader();
+    }
   })();
 </script>
 </body>
