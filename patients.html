@@ -52,13 +52,16 @@ tailwind.config = {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100; }
   .btn-primary { @apply bg-gradient-to-r from-brand to-teal-600 text-white shadow-md shadow-teal-700/20 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-700/30; }
   .btn-plain { @apply border border-slate-200 bg-white text-ink shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-brand hover:shadow-md; }
+  .btn-amber { @apply bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md shadow-amber-600/20 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-amber-600/30; }
   .btn-danger { @apply border border-rose-200 bg-white text-rose-700 hover:-translate-y-0.5 hover:bg-rose-50 hover:border-rose-300; }
   .field { @apply mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal shadow-sm transition-all duration-200 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-teal-500/15; }
   .modal { @apply fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm animate-fadeIn; }
   .modal.hidden { display: none; }
-  .panel { @apply relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 space-y-4 shadow-2xl animate-pop; }
+  .panel { @apply relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 space-y-4 shadow-2xl animate-pop; }
   .error { @apply rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 animate-shake; }
   .col-head { @apply text-[11px] font-semibold uppercase tracking-wider text-slate-400; }
+  .sort-btn { @apply inline-flex items-center gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition-colors hover:text-brand cursor-pointer select-none; }
+  .sort-btn[aria-sort="ascending"], .sort-btn[aria-sort="descending"] { @apply text-brand; }
   .cell-label { @apply mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400 xl:hidden; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-teal-500; }
 </style>
@@ -66,7 +69,7 @@ tailwind.config = {
   .row-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: 1 / -1; }
   @media (min-width: 640px) { .row-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .row-grid > .c-name { grid-column: span 2; } .row-grid > .c-med { grid-column: span 2; } }
-  @media (min-width: 1280px) { .row-grid { grid-template-columns: 4.5rem minmax(0,1.5fr) 4rem 5.5rem minmax(0,2fr) 6.5rem auto; gap: 1rem; align-items: center; } .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: auto; } }
+  @media (min-width: 1280px) { .row-grid { grid-template-columns: 4.5rem minmax(0,1.5fr) 4.5rem 5.5rem minmax(0,2fr) 7.5rem auto; gap: 1rem; align-items: center; } .row-grid > .c-name, .row-grid > .c-med, .row-grid > .c-actions { grid-column: auto; } }
   .skel {
     position: relative;
     color: transparent !important;
@@ -131,18 +134,48 @@ tailwind.config = {
           <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Patients (<span id="patient-count" class="skel inline-block min-w-[3.5rem]">0000</span>)</h1>
           <p id="load-status" class="mt-2 max-w-md text-sm text-teal-50/80">Review cases, predict remedies and manage records</p>
         </div>
-        <a href="add_patient.html" class="group relative self-start overflow-hidden rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-brand shadow-lg shadow-black/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95 sm:self-auto">
-          <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-teal-100 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
-          <span class="relative"><i class="fas fa-plus mr-2 transition-transform duration-300 group-hover:rotate-90"></i>Add patient</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <div class="flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-teal-50 ring-1 ring-white/15 backdrop-blur">
+            <span id="api-dot" class="h-2 w-2 rounded-full bg-amber-300"></span>
+            <span id="api-status">API ready</span>
+          </div>
+          <a href="add_patient.html" class="group relative overflow-hidden rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-brand shadow-lg shadow-black/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+            <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-teal-100 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
+            <span class="relative"><i class="fas fa-plus mr-2 transition-transform duration-300 group-hover:rotate-90"></i>Add patient</span>
+          </a>
+        </div>
       </div>
     </header>
 
     <div id="error-box" role="alert" class="hidden error"></div>
     <div id="notice" role="status" class="hidden animate-fadeUp rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><i class="fas fa-circle-check mr-2"></i></div>
 
-    <section class="animate-fadeUp rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft [animation-delay:100ms] sm:p-5">
-      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <section class="animate-fadeUp space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft [animation-delay:100ms] sm:p-5">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div class="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-3">
+          <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200"><i class="fas fa-circle-check text-xs"></i></span>
+          <div class="min-w-0 text-xs leading-relaxed">
+            <p class="font-bold text-emerald-900">Verified</p>
+            <p class="text-emerald-800/90">A medicine category and name are saved and clinically confirmed (flag = 1) for final case review.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-3">
+          <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200"><i class="fas fa-hourglass-half text-xs"></i></span>
+          <div class="min-w-0 text-xs leading-relaxed">
+            <p class="font-bold text-indigo-950">Pending</p>
+            <p class="text-indigo-800/90">A medicine category and name are recorded, but verification is still open before final sign-off.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-3">
+          <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800 ring-1 ring-amber-200"><i class="fas fa-pen-ruler text-xs"></i></span>
+          <div class="min-w-0 text-xs leading-relaxed">
+            <p class="font-bold text-amber-950">Draft</p>
+            <p class="text-amber-900/90">No medicine category or name is saved yet; select <strong>Predict Medicine</strong> to generate one with our model and save it.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between gap-3 border-t border-slate-100 pt-3.5 sm:flex-row sm:items-center">
         <div class="flex flex-wrap gap-2">
           <button class="filter-btn btn" data-type="all">All types</button>
           <button class="filter-btn btn" data-type="Type 1">Type 1</button>
@@ -156,14 +189,14 @@ tailwind.config = {
     </section>
 
     <section class="animate-fadeUp space-y-4 [animation-delay:200ms]">
-      <div class="row-grid col-head hidden rounded-xl bg-white/70 px-5 py-3 ring-1 ring-slate-200/70 backdrop-blur xl:grid">
-        <span>ID</span>
-        <span>Name</span>
-        <span>Age</span>
-        <span>Type</span>
-        <span>Medicine</span>
-        <span>Status</span>
-        <span class="text-right">Actions</span>
+      <div class="row-grid hidden rounded-xl bg-white/70 px-5 py-3 ring-1 ring-slate-200/70 backdrop-blur xl:grid">
+        <button type="button" class="sort-btn" data-sort="id" aria-sort="descending">ID <i class="fas fa-sort-down text-[10px]"></i></button>
+        <button type="button" class="sort-btn" data-sort="name" aria-sort="none">Name <i class="fas fa-sort text-[10px] opacity-50"></i></button>
+        <button type="button" class="sort-btn" data-sort="age" aria-sort="none">Age <i class="fas fa-sort text-[10px] opacity-50"></i></button>
+        <button type="button" class="sort-btn" data-sort="diabetes_type" aria-sort="none">Type <i class="fas fa-sort text-[10px] opacity-50"></i></button>
+        <button type="button" class="sort-btn" data-sort="predicted_medicine_name" aria-sort="none">Medicine <i class="fas fa-sort text-[10px] opacity-50"></i></button>
+        <button type="button" class="sort-btn" data-sort="status" aria-sort="none">Status <i class="fas fa-sort text-[10px] opacity-50"></i></button>
+        <span class="col-head text-right">Actions</span>
       </div>
       <div id="list" class="space-y-3">
         <div class="space-y-3">
@@ -183,22 +216,72 @@ tailwind.config = {
 
 <div id="prediction-modal" class="hidden modal">
   <div role="dialog" aria-modal="true" aria-labelledby="prediction-title" class="panel overflow-hidden">
-    <div id="prediction-loader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/95 backdrop-blur-sm">
+    <div id="prediction-loader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/95 p-6 text-center backdrop-blur-sm">
       <span class="h-10 w-10 animate-spin rounded-full border-4 border-teal-100 border-t-brand"></span>
-      <p id="prediction-loader-text" class="text-sm font-semibold text-ink">Loading medicine options...</p>
+      <p id="prediction-loader-text" class="text-sm font-semibold text-ink">Fetching patient record...</p>
+      <p class="text-xs text-slate-500">First request may take 30–60 seconds if the API is waking up.</p>
     </div>
 
-    <div class="flex items-center gap-3">
-      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-lg shadow-teal-700/25"><i class="fas fa-mortar-pestle"></i></span>
-      <div class="min-w-0">
-        <h3 id="prediction-title" class="text-lg font-bold tracking-tight">Predicted medicine</h3>
-        <p id="prediction-patient" class="truncate text-sm text-slate-500"></p>
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-lg shadow-teal-700/25"><i class="fas fa-wand-magic-sparkles"></i></span>
+        <div class="min-w-0">
+          <h3 id="prediction-title" class="text-lg font-bold tracking-tight">Prediction result</h3>
+          <p id="prediction-patient" class="truncate text-sm text-slate-500"></p>
+        </div>
       </div>
+      <button type="button" id="x-close-btn" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-ink" aria-label="Close">
+        <i class="fas fa-xmark"></i>
+      </button>
     </div>
 
     <div id="prediction-error" role="alert" class="hidden error"></div>
 
-    <div class="space-y-3 rounded-2xl border border-teal-100 bg-teal-50/50 p-4">
+    <div id="ai-result-card" class="hidden space-y-4">
+      <div class="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-teal-700">Medicine Name</p>
+            <p id="res-name" class="mt-0.5 text-xl font-extrabold text-ink">—</p>
+          </div>
+          <span id="res-level" class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1">—</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="rounded-xl bg-white p-3 ring-1 ring-teal-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Category</p>
+            <p id="res-category" class="mt-0.5 text-sm font-bold text-ink">—</p>
+          </div>
+          <div class="rounded-xl bg-white p-3 ring-1 ring-teal-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Confidence</p>
+            <p id="res-confidence" class="mt-0.5 text-sm font-bold tabular-nums text-brand">—</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="mb-1 flex justify-between text-xs font-medium text-slate-500">
+            <span>Confidence score</span>
+            <span id="res-bar-label" class="tabular-nums">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-white ring-1 ring-teal-100">
+            <div id="res-bar" class="h-full rounded-full bg-gradient-to-r from-brand to-teal-400 transition-all duration-500" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="res-topk-wrap" class="hidden space-y-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Other top matches</p>
+        <div id="res-topk" class="space-y-1.5"></div>
+      </div>
+
+      <p id="res-notice" class="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 ring-1 ring-slate-200/70"></p>
+    </div>
+
+    <div class="space-y-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-4">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-900">Manual selection &amp; override</p>
+        <button type="button" id="rerun-ai-btn" class="text-xs font-semibold text-brand hover:underline"><i class="fas fa-rotate-right mr-1"></i>Retry model</button>
+      </div>
       <label class="block text-sm font-medium text-ink">
         Medicine category
         <select id="medicine-type" class="field"></select>
@@ -209,10 +292,18 @@ tailwind.config = {
       </label>
     </div>
 
-    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-      <button type="button" id="close-btn" class="btn btn-plain">Close</button>
+    <div class="grid grid-cols-1 gap-2 border-t border-slate-100 pt-4 sm:grid-cols-2">
+      <button type="button" id="save-pending-btn" class="btn btn-amber">
+        <i class="fas fa-hourglass-half"></i>Save as Pending
+      </button>
+      <button type="button" id="verify-btn" class="btn btn-primary">
+        <i class="fas fa-circle-check"></i>Save &amp; Verify
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <button type="button" id="remove-btn" class="hidden btn btn-danger">Delete prediction</button>
-      <button type="button" id="verify-btn" class="btn btn-primary">Save prediction</button>
+      <button type="button" id="close-btn" class="btn btn-plain ml-auto">Close</button>
     </div>
   </div>
 </div>
@@ -239,6 +330,8 @@ tailwind.config = {
   }
 
   const GROUP_SIZE = 500;
+  const API_BASE = "https://homeopredict.onrender.com";
+  const API_KEY = window.PREDICT_API_KEY || "";
   const PATIENT_COLUMNS = "id, name, age, diabetes_duration, blood_sugar_range, weight, hypertension, exercise_regularly, smoking, alcohol, family_members_with_diabetes, complications_heart, diabetes_type, high_cholesterol, high_triglycerides, predicted_medicine_type, predicted_medicine_name, prediction_verified";
 
   const MEDICINE_TYPES = {
@@ -263,9 +356,17 @@ tailwind.config = {
       message.t = setTimeout(() => el.classList.add("hidden"), 4000);
     }
   };
+
   const isVerified = (p) => Number(p.prediction_verified) === 1;
+  const hasMedicineData = (p) => Boolean((p.predicted_medicine_type || "").trim() && (p.predicted_medicine_name || "").trim());
+  const getPatientState = (p) => {
+    if (isVerified(p)) return "verified";
+    if (hasMedicineData(p)) return "pending";
+    return "draft";
+  };
 
   let auth = null, patients = [], totalCount = 0, activeGroup = 0, loadingGroup = false, filter = "all", current = null, pending = null, requestId = 0;
+  let sortKey = "id", sortDir = "desc";
 
   function renderSkeletonList() {
     $("list").innerHTML = `
@@ -308,11 +409,54 @@ tailwind.config = {
     }
   }
 
+  function updateSortHeaders() {
+    const rank = { draft: 0, pending: 1, verified: 2 };
+    document.querySelectorAll(".sort-btn").forEach((btn) => {
+      const key = btn.dataset.sort;
+      const icon = btn.querySelector("i");
+      if (key === sortKey) {
+        const isAsc = sortDir === "asc";
+        btn.setAttribute("aria-sort", isAsc ? "ascending" : "descending");
+        if (icon) icon.className = `fas ${isAsc ? "fa-sort-up" : "fa-sort-down"} text-[10px]`;
+      } else {
+        btn.setAttribute("aria-sort", "none");
+        if (icon) icon.className = "fas fa-sort text-[10px] opacity-50";
+      }
+    });
+    return rank;
+  }
+
   function filtered() {
     const q = $("search-input").value.trim().toLowerCase();
-    return patients.filter(p =>
-      (filter === "all" || p.diabetes_type === filter) &&
-      [String(p.id ?? ""), p.name, p.diabetes_type, p.predicted_medicine_name].some(v => (v || "").toLowerCase().includes(q)));
+    const statusRank = { draft: 0, pending: 1, verified: 2 };
+    const mult = sortDir === "asc" ? 1 : -1;
+
+    return patients
+      .filter(p =>
+        (filter === "all" || p.diabetes_type === filter) &&
+        [String(p.id ?? ""), p.name, p.diabetes_type, p.predicted_medicine_type, p.predicted_medicine_name].some(v => (v || "").toLowerCase().includes(q)))
+      .sort((a, b) => {
+        if (sortKey === "id" || sortKey === "age") {
+          return ((Number(a[sortKey]) || 0) - (Number(b[sortKey]) || 0)) * mult;
+        }
+        if (sortKey === "status") {
+          return (statusRank[getPatientState(a)] - statusRank[getPatientState(b)]) * mult;
+        }
+        const av = String(a[sortKey] || "").toLowerCase();
+        const bv = String(b[sortKey] || "").toLowerCase();
+        return av.localeCompare(bv) * mult;
+      });
+  }
+
+  function renderStatusBadge(p) {
+    const state = getPatientState(p);
+    if (state === "verified") {
+      return `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Verified</span>`;
+    }
+    if (state === "pending") {
+      return `<span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200"><span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>Pending</span>`;
+    }
+    return `<span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Draft</span>`;
   }
 
   function render() {
@@ -325,6 +469,7 @@ tailwind.config = {
       b.className = `filter-btn btn ${on ? "btn-primary" : "btn-plain"}`;
       b.setAttribute("aria-pressed", on);
     });
+    updateSortHeaders();
     renderGroupButtons();
 
     const list = $("list"), rows = filtered();
@@ -338,10 +483,11 @@ tailwind.config = {
     }
     list.innerHTML = "";
     rows.forEach((p, i) => {
-      const ok = isVerified(p);
-      const hasMed = Boolean((p.predicted_medicine_type || "").trim() && (p.predicted_medicine_name || "").trim());
       const initial = escapeHtml((p.name || "?").trim().charAt(0).toUpperCase() || "?");
       const typeTone = p.diabetes_type === "Type 1" ? "bg-sky-50 text-sky-700 ring-sky-200" : p.diabetes_type === "Type 2" ? "bg-teal-50 text-brand ring-teal-200" : "bg-slate-100 text-slate-600 ring-slate-200";
+      const medText = p.predicted_medicine_name
+        ? `${p.predicted_medicine_name}${p.predicted_medicine_type ? ` · ${p.predicted_medicine_type}` : ""}`
+        : "Not predicted";
       const card = document.createElement("article");
       card.style.animationDelay = `${Math.min(i, 10) * 40}ms`;
       card.className = "group relative animate-fadeUp overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lift";
@@ -369,15 +515,15 @@ tailwind.config = {
           </div>
           <div class="c-med min-w-0">
             <span class="cell-label">Medicine</span>
-            <p class="text-sm ${p.predicted_medicine_name ? "text-slate-700" : "text-slate-400"}"><i class="fas fa-mortar-pestle mr-2 text-xs text-slate-400"></i>${escapeHtml(p.predicted_medicine_name || "Not predicted")}</p>
+            <p class="truncate text-sm ${p.predicted_medicine_name ? "text-slate-700" : "text-slate-400"}"><i class="fas fa-mortar-pestle mr-2 text-xs text-slate-400"></i>${escapeHtml(medText)}</p>
           </div>
           <div class="c-status">
             <span class="cell-label">Status</span>
-            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${ok ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-amber-50 text-amber-700 ring-amber-200"}"><span class="h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-500"}"></span>${ok ? "Verified" : "Draft"}</span>
+            ${renderStatusBadge(p)}
           </div>
           <div class="c-actions flex flex-wrap gap-2 xl:justify-end">
             <a class="btn btn-plain" href="view_patient.html?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || "")}"><i class="fas fa-eye text-xs"></i>View</a>
-            <button data-action="predict" class="btn btn-primary">${ok ? "Prediction" : hasMed ? "Verify prediction" : "Predict"}</button>
+            <button data-action="predict" class="btn btn-primary"><i class="fas fa-wand-magic-sparkles text-xs"></i>Predict Medicine</button>
             <button data-action="delete" class="btn btn-danger" aria-label="Delete patient" title="Delete patient"><i class="fas fa-trash"></i></button>
           </div>
         </div>`;
@@ -427,9 +573,21 @@ tailwind.config = {
     }
   }
 
-  function setDialogLoading(on, text = "Loading medicine options...") {
+  function setDialogLoading(on, text = "Fetching patient record...") {
     $("prediction-loader-text").textContent = text;
     show("prediction-loader", on);
+  }
+
+  function resolveCategoryKey(rawCategory, rawName) {
+    const cleaned = (rawCategory || "").trim();
+    if (MEDICINE_TYPES[cleaned]) return cleaned;
+    const matchByLabel = Object.entries(MEDICINE_TYPES).find(([, [label]]) => label.toLowerCase() === cleaned.toLowerCase());
+    if (matchByLabel) return matchByLabel[0];
+    if (rawName) {
+      const matchByMed = Object.keys(MEDICINE_TYPES).find(k => MEDICINE_TYPES[k][1].includes(rawName));
+      if (matchByMed) return matchByMed;
+    }
+    return cleaned;
   }
 
   function fillCategorySelect(selected) {
@@ -453,47 +611,140 @@ tailwind.config = {
     sel.value = selected || "";
   }
 
-  function syncVerifyButton() {
-    const typeVal = $("medicine-type").value.trim();
-    const nameVal = $("medicine-name").value.trim();
-    $("verify-btn").disabled = !(typeVal && nameVal);
+  function syncSaveButtons() {
+    const hasSelection = Boolean($("medicine-type").value.trim() && $("medicine-name").value.trim());
+    $("save-pending-btn").disabled = !hasSelection;
+    $("verify-btn").disabled = !hasSelection;
+  }
+
+  function levelClasses(level) {
+    const l = String(level || "").toLowerCase();
+    if (l === "high") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+    if (l === "medium") return "bg-amber-50 text-amber-700 ring-amber-200";
+    return "bg-rose-50 text-rose-700 ring-rose-200";
+  }
+
+  function renderAiPrediction(payload, fallbackType, fallbackName) {
+    const pred = payload.prediction || {};
+    const medName = (pred.medicine_name || fallbackName || "").trim() || "Unknown";
+    const rawCat = (pred.medicine_category || fallbackType || "").trim() || "Unknown";
+    const confRaw = Number(pred.confidence ?? 0);
+    const confPct = Math.round(confRaw * 10000) / 100;
+    const confLevel = pred.confidence_level || "low";
+
+    $("res-name").textContent = medName;
+    $("res-category").textContent = rawCat;
+    $("res-confidence").textContent = `${confPct.toFixed(2)}%`;
+    $("res-bar-label").textContent = `${confPct.toFixed(1)}%`;
+    $("res-bar").style.width = `${Math.min(100, Math.max(0, confPct))}%`;
+
+    const lvlEl = $("res-level");
+    lvlEl.textContent = `${confLevel.charAt(0).toUpperCase() + confLevel.slice(1)} confidence`;
+    lvlEl.className = `inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${levelClasses(confLevel)}`;
+
+    const topk = Array.isArray(payload.top_k) ? payload.top_k.slice(1, 5) : [];
+    if (topk.length) {
+      $("res-topk").innerHTML = topk.map(item => {
+        const pct = (Number(item.probability || 0) * 100).toFixed(2);
+        return `<div class="flex items-center justify-between rounded-xl bg-white px-3.5 py-2 text-xs ring-1 ring-slate-200/70">
+          <span class="font-semibold text-ink">${escapeHtml(item.medicine_name)} <span class="font-normal text-slate-400">· ${escapeHtml(item.medicine_category)}</span></span>
+          <span class="font-bold tabular-nums text-slate-600">${pct}%</span>
+        </div>`;
+      }).join("");
+      show("res-topk-wrap", true);
+    } else {
+      show("res-topk-wrap", false);
+    }
+
+    $("res-notice").textContent = payload.notice || "Decision-support only. Final prescription must be made by a qualified practitioner.";
+    show("ai-result-card", true);
+
+    const resolvedKey = resolveCategoryKey(rawCat, medName);
+    fillCategorySelect(resolvedKey);
+    fillMedicineNames(resolvedKey, medName);
+    syncSaveButtons();
+  }
+
+  async function runModelForCurrent(id, existingType, existingName) {
+    show("prediction-error", false);
+    show("ai-result-card", false);
+    setDialogLoading(true, "Fetching full patient record...");
+
+    try {
+      const { data: fullPatient, error } = await sb
+        .from("patients")
+        .select("*")
+        .eq("id", current.id)
+        .eq("doctor_id", auth.doctor.doctor_id)
+        .single();
+      if (error) throw error;
+      if (id !== requestId) return;
+
+      setDialogLoading(true, "Running prediction on HomeoPredict API...");
+      const headers = { "Content-Type": "application/json" };
+      if (API_KEY) headers["x-api-key"] = API_KEY;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+      const response = await fetch(`${API_BASE}/predict`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ patient: fullPatient }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (id !== requestId) return;
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = payload?.detail?.message || payload?.detail || `API returned status ${response.status}`;
+        throw new Error(msg);
+      }
+
+      renderAiPrediction(payload, existingType, existingName);
+      setApiHealthState(true);
+    } catch (err) {
+      if (id !== requestId) return;
+      const msg = err.name === "AbortError"
+        ? "Request timed out while waiting for the API. You can still select and save a medicine manually below."
+        : `Model API unavailable (${err.message}). You can still select and save a medicine manually below.`;
+      message("prediction-error", msg);
+      show("ai-result-card", false);
+      const resolvedKey = resolveCategoryKey(existingType, existingName);
+      fillCategorySelect(resolvedKey);
+      fillMedicineNames(resolvedKey, existingName);
+      syncSaveButtons();
+    } finally {
+      if (id === requestId) setDialogLoading(false);
+    }
   }
 
   function openPrediction(p) {
     const id = ++requestId;
     current = p;
-    const saved = isVerified(p);
     const existingType = (p.predicted_medicine_type || "").trim();
     const existingName = (p.predicted_medicine_name || "").trim();
-    const hasExisting = Boolean(existingType && existingName);
+    const hasExisting = hasMedicineData(p);
 
     $("prediction-patient").textContent = `#${p.id} · ${p.name || "Unnamed"}`;
-    $("prediction-title").textContent = hasExisting ? "Verify prediction" : "Save prediction";
-    $("verify-btn").textContent = hasExisting ? "Verify & save" : "Save & verify";
-    show("prediction-error", false);
-    show("remove-btn", saved || hasExisting);
-    setDialogLoading(true, "Loading medicine options...");
+    $("prediction-title").textContent = isVerified(p) ? "Prediction & verification" : hasExisting ? "Verify or update prediction" : "Predict medicine";
+    show("remove-btn", isVerified(p) || hasExisting);
     show("prediction-modal");
-
-    setTimeout(() => {
-      if (id !== requestId) return;
-      let resolvedType = existingType;
-      if (!resolvedType && existingName) {
-        resolvedType = Object.keys(MEDICINE_TYPES).find(k => MEDICINE_TYPES[k][1].includes(existingName)) || "";
-      }
-      fillCategorySelect(resolvedType);
-      fillMedicineNames(resolvedType, existingName);
-      syncVerifyButton();
-      setDialogLoading(false);
-      $("medicine-type").focus();
-    }, 220);
+    runModelForCurrent(id, existingType, existingName);
   }
+
+  $("rerun-ai-btn").addEventListener("click", () => {
+    if (!current) return;
+    const id = ++requestId;
+    runModelForCurrent(id, $("medicine-type").value, $("medicine-name").value);
+  });
 
   $("medicine-type").addEventListener("change", (e) => {
     const category = e.target.value;
     const currentName = $("medicine-name").value;
     fillMedicineNames(category, currentName);
-    syncVerifyButton();
+    syncSaveButtons();
   });
 
   $("medicine-name").addEventListener("change", (e) => {
@@ -505,16 +756,19 @@ tailwind.config = {
         fillMedicineNames(match, medName);
       }
     }
-    syncVerifyButton();
+    syncSaveButtons();
   });
 
-  $("close-btn").addEventListener("click", () => {
+  function closePredictionModal() {
+    requestId++;
     setDialogLoading(false);
     show("prediction-modal", false);
-  });
+  }
+  $("close-btn").addEventListener("click", closePredictionModal);
+  $("x-close-btn").addEventListener("click", closePredictionModal);
 
-  $("verify-btn").addEventListener("click", async () => {
-    if (!current) return;
+  async function persistPrediction(verifiedFlag) {
+    if (!current || !auth) return;
     const typeVal = $("medicine-type").value.trim();
     const nameVal = $("medicine-name").value.trim();
     if (!typeVal || !nameVal) {
@@ -525,11 +779,11 @@ tailwind.config = {
     const changes = {
       predicted_medicine_type: typeVal,
       predicted_medicine_name: nameVal,
-      prediction_verified: 1
+      prediction_verified: verifiedFlag
     };
 
     show("prediction-error", false);
-    setDialogLoading(true, "Saving & verifying medicine...");
+    setDialogLoading(true, verifiedFlag === 1 ? "Saving & verifying medicine..." : "Saving pending medicine...");
     const { error } = await sb
       .from("patients")
       .update(changes)
@@ -542,8 +796,13 @@ tailwind.config = {
     Object.assign(target, changes);
     show("prediction-modal", false);
     render();
-    message("notice", "Medicine saved and prediction verified.");
-  });
+    message("notice", verifiedFlag === 1
+      ? `Saved ${nameVal} (${typeVal}) and marked as verified.`
+      : `Saved ${nameVal} (${typeVal}) as pending verification.`);
+  }
+
+  $("save-pending-btn").addEventListener("click", () => persistPrediction(0));
+  $("verify-btn").addEventListener("click", () => persistPrediction(1));
 
   function askPassword(type, patient) {
     pending = { type, patient };
@@ -595,18 +854,39 @@ tailwind.config = {
 
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    setDialogLoading(false);
-    show("prediction-modal", false);
+    closePredictionModal();
     if (!$("password-submit").disabled) { pending = null; show("password-modal", false); }
   });
   document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => { filter = b.dataset.type; if (auth) render(); }));
+  document.querySelectorAll(".sort-btn").forEach(b => b.addEventListener("click", () => {
+    const key = b.dataset.sort;
+    if (sortKey === key) sortDir = sortDir === "asc" ? "desc" : "asc";
+    else { sortKey = key; sortDir = key === "id" || key === "age" ? "desc" : "asc"; }
+    if (auth) render();
+  }));
   $("search-input").addEventListener("input", () => { if (auth) render(); });
+
+  function setApiHealthState(online) {
+    $("api-dot").className = `h-2 w-2 rounded-full ${online ? "bg-emerald-400" : "bg-amber-300"}`;
+    $("api-status").textContent = online ? "API online" : "API warming up";
+  }
+
+  async function pingApiHealth() {
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      setApiHealthState(res.ok);
+    } catch {
+      setApiHealthState(false);
+    }
+  }
 
   (async () => {
     const session = await requireAuth();
     if (!session) return;
     $("sidebar-doctor-name").textContent = session.doctor.doctor_name;
     $("sidebar-doctor-user").textContent = `@${session.doctor.username}`;
+
+    pingApiHealth();
 
     try {
       auth = session;
