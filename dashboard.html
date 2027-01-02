@@ -135,7 +135,7 @@ tailwind.config = {
       <i class="fas fa-exclamation-circle mr-2"></i><span id="error-text"></span>
     </div>
 
-    <section class="grid divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+    <section class="grid divide-y divide-slate-400 rounded-2xl border border-slate-400 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
       <div class="p-5">
         <p class="text-sm font-medium text-slate-500">Total patients</p>
         <p id="kpi-total" class="skel mt-3 inline-block min-w-[6rem] text-4xl font-bold tabular-nums tracking-tight">0000</p>
@@ -167,21 +167,21 @@ tailwind.config = {
       </div>
     </section>
 
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div class="flex flex-col justify-between gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:px-6">
+    <section class="overflow-hidden rounded-2xl border border-slate-400 bg-white">
+      <div class="flex flex-col justify-between gap-3 border-b border-slate-400 p-4 sm:flex-row sm:items-center sm:px-6">
         <div class="flex items-center gap-3">
           <h2 class="text-lg font-bold tracking-tight">Recent patient cases</h2>
         </div>
         <div class="flex items-center gap-3">
           <span class="relative block w-full sm:w-72">
             <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-            <input id="search-input" type="search" aria-label="Search cases" placeholder="Search patient or remedy" class="w-full h-9 rounded-lg border border-slate-200 pl-10 pr-3 text-sm placeholder:text-slate-400 focus:border-black focus:outline-none" />
+            <input id="search-input" type="search" aria-label="Search cases" placeholder="Search patient or remedy" class="w-full h-9 rounded-lg border border-slate-400 pl-10 pr-3 text-sm placeholder:text-slate-400 focus:border-black focus:outline-none" />
           </span>
           <a href="dataset.html" class="group whitespace-nowrap text-sm font-semibold text-brand transition-colors hover:text-teal-800">All cases <i class="fas fa-arrow-right ml-1 text-xs transition-transform duration-300 group-hover:translate-x-1"></i></a>
         </div>
       </div>
-      <div id="cases-board" class="divide-y divide-slate-100">
-        <div class="divide-y divide-slate-100">
+      <div id="cases-board" class="divide-y divide-slate-300">
+        <div class="divide-y divide-slate-300">
           <div class="flex items-center gap-4 px-6 py-4"><div class="h-10 w-10 animate-pulseSoft rounded-xl bg-slate-100"></div><div class="flex-1 space-y-2"><div class="h-3 w-1/3 animate-pulseSoft rounded bg-slate-100"></div><div class="h-2.5 w-1/5 animate-pulseSoft rounded bg-slate-100"></div></div></div>
           <div class="flex items-center gap-4 px-6 py-4"><div class="h-10 w-10 animate-pulseSoft rounded-xl bg-slate-100 [animation-delay:150ms]"></div><div class="flex-1 space-y-2"><div class="h-3 w-1/3 animate-pulseSoft rounded bg-slate-100 [animation-delay:150ms]"></div><div class="h-2.5 w-1/5 animate-pulseSoft rounded bg-slate-100 [animation-delay:150ms]"></div></div></div>
           <div class="flex items-center gap-4 px-6 py-4"><div class="h-10 w-10 animate-pulseSoft rounded-xl bg-slate-100 [animation-delay:300ms]"></div><div class="flex-1 space-y-2"><div class="h-3 w-1/3 animate-pulseSoft rounded bg-slate-100 [animation-delay:300ms]"></div><div class="h-2.5 w-1/5 animate-pulseSoft rounded bg-slate-100 [animation-delay:300ms]"></div></div></div>
@@ -193,7 +193,7 @@ tailwind.config = {
 
 <div id="case-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onclick="if (event.target === this) closeModal()">
   <div id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-name" class="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-    <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+    <div class="flex items-start justify-between gap-4 border-b border-slate-300 pb-4">
       <div class="flex items-center gap-4">
         <div>
           <h3 id="modal-name" class="text-lg font-bold tracking-tight">Patient</h3>
@@ -204,7 +204,7 @@ tailwind.config = {
     </div>
     <div>
       <p class="mb-2 flex items-center gap-2 text-sm font-semibold">Chief complaints</p>
-      <p id="modal-complaints" class="whitespace-pre-wrap rounded-lg border border-slate-200 p-4 text-sm leading-relaxed text-slate-700"></p>
+      <p id="modal-complaints" class="whitespace-pre-wrap rounded-lg border border-slate-400 p-4 text-sm leading-relaxed text-slate-700"></p>
     </div>
     <div>
       <p class="mb-2 flex items-center gap-2 text-sm font-semibold">Remedy choice</p>
